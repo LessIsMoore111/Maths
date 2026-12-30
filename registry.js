@@ -281,8 +281,8 @@ const PAGES = [
   {
     folder: "crashing",
     title: "Crashing",
-    about: "Pay to shorten activities, watch every path shrink, and finish on time for less.",
-    years: [12], topic: "Networks", status: "draft", picture: true, added: "2026-12-30",
+    about: "Find every path, pay to shorten activities, and finish on time for less.",
+    years: [12], topic: "Networks", status: "live", picture: true, added: "2026-12-30",
   },
   {
     folder: "hungarian-algorithm",
@@ -300,7 +300,7 @@ const PAGES = [
     folder: "dominance-matrices",
     title: "Dominance matrices",
     about: "Turn a round robin into a matrix, count two-step wins and rank the players.",
-    years: [12], topic: "Matrices", status: "draft", picture: true, added: "2026-12-30",
+    years: [12], topic: "Matrices", status: "live", picture: true, added: "2026-12-30",
   },
   {
     folder: "yellow-belt",
