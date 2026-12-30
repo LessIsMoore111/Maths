@@ -7,7 +7,7 @@ const SITE = {
 
   // Your GoatCounter code goes between the quotes, e.g. "mymaths" if your counter is mymaths.goatcounter.com
   // Leave it empty to switch counting off.
-  counter: "",
+  counter: "lessismoore111",
 
   // Buttons at the top of every list page, such as { name: "Finance glossary", url: "https://example.com/" },
   // Don't link to anything with the school's name in its address.
