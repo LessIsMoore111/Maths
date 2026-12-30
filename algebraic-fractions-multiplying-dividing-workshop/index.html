@@ -45,5 +45,5 @@ function renderChallenge(){progress();$('content').innerHTML=`<div class="eyebro
 function finishChallenge(){report('attempt_complete',{attemptId:challengeId,score:challengeResults.filter(r=>r.correct).length,maxScore:3});summary()}
 function exportResults(){let score=quizResults.filter(r=>r.correct).length,blob=new Blob([JSON.stringify({activityId:ACTIVITY,sessionId:sid,score,maxScore:5,activeMs,practice,quizResults,quizHistory,challengeResults,events},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='multiplying-dividing-algebraic-fractions-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 report('activity_open');report('attempt_start',{attemptId:sid+'-practice',attemptType:'guided'});renderGuided();
-</script><script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</script><script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>
 </body></html>

@@ -17,7 +17,7 @@
 <main><section id="home">
 <div class="hero"><div class="sky" aria-hidden="true"><i class="sun"></i><i class="ridge far"></i><i class="ridge near"></i><i class="woods"></i></div><div class="herotext"><p class="eyebrow">MATHS BELTS</p><h1>Green Belt</h1><p>Try five practice questions, then take on the extension.</p></div></div>
 <div class="heading"><h2>Your medals</h2></div><div id="shelf" class="shelf"></div><div id="certcard"></div><details><summary>How to earn medals</summary><p><b>Bronze</b> · Finish the five practice questions. Clues and retries are welcome.</p><p><b>Silver</b> · Solve at least four of the five on your first try without clues.</p><p><b>Gold</b> · Solve all five and the extension on your first try without clues in the same round.</p><p>Your best medal stays yours. Each skill counts towards every medal level you have reached.</p></details><div class="heading"><h2>Your skills</h2><span id="count"></span></div><div class="cards" id="cards"></div><p class="source" id="device"></p><div id="freshstart"></div></section>
-<section id="game" hidden><div class="game-controls"><button id="back" class="back">All skills</button><button id="sound" type="button" aria-pressed="true">Sound on</button></div><article id="practice"><div class="gametop"><b id="skillname"></b><span id="step"></span></div><div class="meter"><i id="fill"></i></div><h2 id="question" tabindex="-1"></h2><div id="task"></div><p role="status" id="msg"></p><div id="actions" class="row"></div></article></section></main><script>const BELT = {id: 'green', name: 'Green Belt'};</script><script src="../certificate.js?v=4"></script><script>
+<section id="game" hidden><div class="game-controls"><button id="back" class="back">All skills</button><button id="sound" type="button" aria-pressed="true">Sound on</button></div><article id="practice"><div class="gametop"><b id="skillname"></b><span id="step"></span></div><div class="meter"><i id="fill"></i></div><h2 id="question" tabindex="-1"></h2><div id="task"></div><p role="status" id="msg"></p><div id="actions" class="row"></div></article></section></main><script>const BELT = {id: 'green', name: 'Green Belt'};</script><script src="../certificate.js?v=5"></script><script>
 // rounds.js
 const CORE_COUNT = 5;
 const between = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -235,5 +235,5 @@ function summary(){
 $('back').onclick=home;home();
 
 </script>
-<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+<script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>
 </body></html>

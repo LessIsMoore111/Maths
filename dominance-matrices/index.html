@@ -72,5 +72,5 @@ function strongest(){const D2=mul(D,D);let b={m:2,i:0,j:1};D2.forEach((r,i)=>r.f
 function load(i){idx=i;D=build(sets[i].w);pick=strongest();render(true)}
 $('#model').innerHTML=sets.map((s,i)=>'<option value="'+i+'">'+(i+1)+'. '+s.name+'</option>').join('');$('#model').onchange=e=>load(+e.target.value);$('#reset').onclick=()=>load(idx);
 $('#shuffle').onclick=()=>{const n=D.length;D=D.map(r=>r.map(()=>0));for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)Math.random()<.5?D[i][j]=1:D[j][i]=1;pick=strongest();render(true)};$$('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;render()});load(0);
-</script><script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</script><script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>
 </body></html>

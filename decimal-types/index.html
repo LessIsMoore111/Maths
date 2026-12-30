@@ -55,5 +55,5 @@ byId('quiz').onsubmit=e=>{e.preventDefault();const answers=lab.quiz.map(q=>{cons
 byId('retry').onclick=()=>{const form=byId('quiz');form.reset();for(const fs of form.querySelectorAll('fieldset')){fs.disabled=false;fs.querySelector('[role=status]').hidden=true}form.querySelector('button').hidden=false;byId('reportActions').hidden=true;byId('score').textContent='';byId('score').className='';form.querySelector('input').focus()};
 function reportText(){const lines=[lab.title,'First attempt: '+attempts[0].score+'/5'];attempts.forEach((a,i)=>{lines.push('','Attempt '+(i+1)+': '+a.score+'/5');a.answers.forEach((r,j)=>lines.push(r.id+' | '+lab.quiz[j].prompt+' | '+r.response+' | '+(r.ok?'Correct':'Review')))});return lines.join('\n')}
 byId('save').onclick=()=>{const url=URL.createObjectURL(new Blob([reportText()],{type:'text/plain;charset=utf-8'}));const link=el('a');link.href=url;link.download=lab.id+'-result.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)};
-</script><script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</script><script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>
 </body></html>

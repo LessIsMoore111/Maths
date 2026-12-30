@@ -20,16 +20,18 @@ One count is one browser opening a page on one day. The same student on two days
 
 1. Make a folder with a short name, such as `box-plots`, and put the page in it as `index.html`.
 2. Just before `</body>` in that page, add:
-   `<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>`
+   `<script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>`
 3. Copy a block in `registry.js` and change the details. If you have a picture, save it in the folder as `thumb.jpg`; otherwise set `picture: false`.
 
 Pages go under Maths unless you add `subject: "Geography"` or `subject: "Junior Maths"`. The tabs themselves are listed under `subjects` in `registry.js`.
+
+Year 12 opens onto four cards: Data, Finance, Matrices and Networks. They are set under `subtopics` in `registry.js`. Each has its own link to share, such as `#year-12-networks` on the end of the site address.
 
 Use `status: "draft"` to keep a page off the homepage. It still shows on the site map, and anyone with the link can open it.
 
 ## After changing site.js, style.css or the layout of registry.js
 
-Change every `?v=4` in the pages to `?v=5`, and so on. This stops browsers mixing old and new files. Adding a page to the list doesn't need it: the new page just shows up within about ten minutes.
+Change every `?v=5` in the pages to `?v=6`, and so on. This stops browsers mixing old and new files. Adding a page to the list doesn't need it: the new page just shows up within about ten minutes.
 
 ## The belt games
 

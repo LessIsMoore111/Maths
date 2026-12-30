@@ -20,6 +20,17 @@ const SITE = {
     { name: "Geography", title: "Geography", intro: "Flags, maps and capitals from around the world." },
   ],
 
+  // Year levels that open onto subtopic cards. Each card gathers some of the topics below.
+  // "picture" is the folder whose picture goes on the card.
+  subtopics: {
+    12: [
+      { name: "Data", topics: ["Skills", "Univariate Data", "Bivariate Data", "Transformations", "Time Series"], picture: "skew-histogram" },
+      { name: "Finance", topics: ["Finance Mathematics"], picture: "interest-calculations" },
+      { name: "Matrices", topics: ["Matrices"], picture: "transition-matrices" },
+      { name: "Networks", topics: ["Networks"], picture: "critical-path" },
+    ],
+  },
+
   // The order topics appear in.
   topics: [
     "Skills", "Number", "Fractions", "Algebraic fractions", "Decimals and surds",

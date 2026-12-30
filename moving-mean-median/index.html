@@ -42,5 +42,5 @@ else if(method.endsWith('median')&&Math.abs(v-mean(w))<=tol)msg="That's close to
 else if(method.endsWith('mean')&&k!==4&&Math.abs(v-median(w))<=tol)msg="That's the median. For a moving mean, add the highlighted values and divide by "+k+'.';
 else if(k===4&&(Math.abs(v-mean(a.slice(i-2,i+2)))<=tol||Math.abs(v-mean(a.slice(i-1,i+3)))<=tol))msg='That is one of the uncentred 4-point means. Average the two means to centre it on this month.';
 if(P.tries>=2){P.showWork=true;msg+=' The working is shown below.'}fb.className='bad';fb.textContent=msg;render()};
-render();</script><script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+render();</script><script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>
 </body></html>

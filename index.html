@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maths Interactives</title>
 <meta name="claude:search" content="A student homepage for a set of maths interactives, grouped by topic with a picture for each. Students search or pick a year level, then open an activity. Navy and white, with yellow buttons. Also a class website, activity library or landing page.">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
-.tools[hidden]{display:none}
+.tools[hidden],.areas[hidden]{display:none}
+.areas{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:14px;border-bottom:1px solid var(--line)}
+.areas a{padding:10px 2px;font-weight:600;text-decoration:none;border-bottom:4px solid transparent}
+.areas a[aria-current]{color:var(--ink);border-color:var(--sun)}
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.grid .lead{font-size:26px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 22px}
 .grid a{display:block;color:inherit;text-decoration:none}
 .grid img,.grid .none{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);background:var(--band)}
@@ -27,10 +32,11 @@
     <input id="find" type="search" placeholder="Search, e.g. box plot" aria-label="Search interactives">
     <div id="years" class="tools"></div>
   </div>
+  <div id="areas" class="areas" hidden></div>
   <div id="list"></div>
 </main>
 <footer>This site counts how many times each page is used. It doesn't know who you are, and anything you type stays on your device. <a href="site-map.html">Site map</a></footer>
-<script src="registry.js?v=4"></script>
+<script src="registry.js?v=5"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -41,17 +47,26 @@
   let subject, years;
   $("nav").innerHTML = SITE.subjects.map(s => `<a class="tab" href="#${esc(idOf(s))}">${esc(s.name)}</a>`).join("") + `<span class="gap"></span>` + SITE.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join("");
 
-  let year = 0;
+  let year = 0, area = "";
+  const slug = t => t.toLowerCase().replace(/\s+/g, "-");
+  const remember = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
+  const recall = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+
+  // The part after # says what to show: #geography, #maths, #year-12 or #year-12-networks. All of them can be shared as links.
   function open() {
-    subject = SITE.subjects.find(s => "#" + idOf(s) === location.hash.toLowerCase()) || SITE.subjects[0];
+    const hash = location.hash.toLowerCase(), deep = hash.match(/^#year-(\d+)(?:-(.+))?$/);
+    subject = SITE.subjects.find(s => "#" + idOf(s) === hash) || SITE.subjects[0];
     document.title = $("name").textContent = subject.title;
     $("intro").textContent = subject.intro;
     for (const a of document.querySelectorAll(".tab")) a.hash === "#" + idOf(subject) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     const pages = live.filter(p => subjectOf(p) === subject.name);
     years = [...new Set(pages.flatMap(p => p.years))].sort((a, b) => a - b);
-    year = 0;
-    try { year = +localStorage.getItem("year") || 0; } catch {}
-    if (!years.includes(year)) year = 0;
+    if (deep) { year = +deep[1]; area = deep[2] || ""; }
+    else if (hash === "#" + idOf(SITE.subjects[0])) { year = 0; area = ""; }
+    else { year = +recall("year") || 0; area = recall("area"); }
+    if (!years.includes(year)) { year = 0; area = ""; }
+    if (!groupsFor(year).some(g => slug(g.name) === area)) area = "";
+    if (years.length) { remember("year", year || ""); remember("area", area); }
     $("years").innerHTML = years.length ? [0, ...years].map(y => `<button data-y="${y}">${y ? "Year " + y : "All"}</button>`).join("") : "";
     $("find").value = "";
     // Search and year buttons only help once a subject has a few pages.
@@ -59,25 +74,46 @@
     draw();
   }
 
+  // The subtopic cards for a year level. Anything that fits none of them still gets a card, so no page goes missing.
+  function groupsFor(y) {
+    const set = (SITE.subtopics || {})[y];
+    if (!set) return [];
+    const mine = live.filter(p => subjectOf(p) === subject.name && p.years.includes(y));
+    const groups = set.map(g => ({ ...g, pages: mine.filter(p => g.topics.includes(p.topic)) }));
+    const rest = mine.filter(p => !set.some(g => g.topics.includes(p.topic)));
+    if (rest.length) groups.push({ name: "More", topics: [...new Set(rest.map(p => p.topic))], pages: rest });
+    return groups.filter(g => g.pages.length);
+  }
+
+  const card = p => `<a href="${esc(p.folder)}/index.html">
+        ${p.picture ? `<img src="${esc(p.folder)}/thumb.jpg" alt="" loading="lazy">` : `<span class="none"></span>`}
+        <strong>${esc(p.title)}</strong>${esc(p.about)}${p.years.length ? `<span class="soft">Year ${p.years.map(esc).join(", ")}</span>` : ""}</a>`;
+
   function draw() {
-    const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean), groups = groupsFor(year), here = groups.find(g => slug(g.name) === area);
     for (const b of $("years").children) b.setAttribute("aria-pressed", +b.dataset.y === year);
-    const shown = live.filter(p => subjectOf(p) === subject.name && (!year || p.years.includes(year)) &&
+    $("areas").hidden = !groups.length || words.length > 0 || !here;
+    $("areas").innerHTML = groups.map(g => `<a href="#year-${year}-${esc(slug(g.name))}"${g === here ? ' aria-current="page"' : ""}>${esc(g.name)}</a>`).join("");
+    if (groups.length && !here && !words.length) {
+      $("list").innerHTML = `<h2>Year ${year} topics</h2><div class="grid two">${groups.map(g => `<a href="#year-${year}-${esc(slug(g.name))}">
+        ${g.picture ? `<img src="${esc(g.picture)}/thumb.jpg" alt="">` : `<span class="none"></span>`}
+        <strong class="lead">${esc(g.name)}</strong>${g.pages.length} ${g.pages.length === 1 ? "activity" : "activities"}<span class="soft">${g.pages.map(p => esc(p.title)).join(", ")}</span></a>`).join("")}</div>`;
+      return;
+    }
+    const shown = live.filter(p => subjectOf(p) === subject.name && (!year || p.years.includes(year)) && (words.length || !here || here.topics.includes(p.topic)) &&
       words.every(w => [p.title, p.about, p.topic, ...p.years.map(y => "year " + y)].join(" ").toLowerCase().includes(w)));
     const topics = [...new Set([...SITE.topics, ...shown.map(p => p.topic)])];
     $("list").innerHTML = topics.map(t => {
       const items = shown.filter(p => p.topic === t);
-      return items.length ? `<h2>${esc(t)}</h2><div class="grid">${items.map(p => `<a href="${esc(p.folder)}/index.html">
-        ${p.picture ? `<img src="${esc(p.folder)}/thumb.jpg" alt="" loading="lazy">` : `<span class="none"></span>`}
-        <strong>${esc(p.title)}</strong>${esc(p.about)}${p.years.length ? `<span class="soft">Year ${p.years.map(esc).join(", ")}</span>` : ""}</a>`).join("")}</div>` : "";
+      return items.length ? `<h2>${esc(here && here.topics.length === 1 && !words.length ? here.name : t)}</h2><div class="grid">${items.map(card).join("")}</div>` : "";
     }).join("") || `<h2>Nothing matches that</h2><p>Try a shorter word, or choose All.</p>`;
   }
-  $("years").onclick = e => { const b = e.target.closest("button"); if (!b) return; year = +b.dataset.y; try { localStorage.setItem("year", year); } catch {} draw(); };
+  $("years").onclick = e => { const b = e.target.closest("button"); if (!b) return; location.hash = +b.dataset.y ? "#year-" + b.dataset.y : "#" + idOf(SITE.subjects[0]); open(); };
   $("find").oninput = draw;
-  addEventListener("hashchange", open);
+  addEventListener("hashchange", () => { open(); scrollTo(0, 0); });
   open();
 }
 </script>
-<script src="site.js?v=4"></script>
+<script src="site.js?v=5"></script>
 </body>
 </html>

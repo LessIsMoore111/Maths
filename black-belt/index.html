@@ -163,7 +163,7 @@ canvas.fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-
 <div class="heading"><h2>Your medals</h2></div><div id="shelf" class="shelf"></div><div id="certcard"></div><details><summary>How to earn medals</summary><p><b>Train first</b> · Play a skill’s game 3 times to unlock its medal challenge.</p><p><b>Take your time</b> · There is no time limit. Use “Show one way” to talk through your thinking.</p><p><b>Bronze</b> · Finish the five practice questions. Clues and retries are welcome.</p><p><b>Silver</b> · Solve at least four of the five on your first try without clues.</p><p><b>Gold</b> · Solve all five and the extension on your first try without clues in the same round.</p><p>Your best medal stays yours. Each skill counts towards every medal level you have reached.</p></details><div class="heading"><h2>Your skills</h2><span id="count"></span></div><div class="cards" id="cards"></div><p class="source" id="device"></p><div id="freshstart"></div></section>
 <section id="game" hidden><div class="game-controls"><button id="back" class="back">← Back</button></div><article id="practice"><div class="gametop"><b id="skillname"></b><span id="step"></span></div><div class="meter"><i id="fill"></i></div><h2 id="question" tabindex="-1"></h2><div id="task"></div><p role="status" id="msg"></p><div id="actions" class="row"></div></article></section>
 <section id="skill" hidden><div class="game-controls"><button id="hubback" class="back">← All skills</button></div><article class="hub" id="hubbody"></article></section>
-<section id="train" hidden><div class="game-controls"><button id="trainback" class="back">← Leave game</button><button id="readit" type="button">🔊 Read it to me</button></div><article id="play"><div class="gametop"><b id="tname"></b><span id="tstep"></span></div><div id="stars" class="stars" aria-hidden="true"></div><h2 id="tprompt" tabindex="-1"></h2><div id="arena" class="arena"></div><p id="tmsg" role="status"></p><div id="tnext" class="row"></div></article></section></main><script>const BELT = {id: 'black', name: 'Black Belt'};</script><script src="../certificate.js?v=4"></script><script>
+<section id="train" hidden><div class="game-controls"><button id="trainback" class="back">← Leave game</button><button id="readit" type="button">🔊 Read it to me</button></div><article id="play"><div class="gametop"><b id="tname"></b><span id="tstep"></span></div><div id="stars" class="stars" aria-hidden="true"></div><h2 id="tprompt" tabindex="-1"></h2><div id="arena" class="arena"></div><p id="tmsg" role="status"></p><div id="tnext" class="row"></div></article></section></main><script>const BELT = {id: 'black', name: 'Black Belt'};</script><script src="../certificate.js?v=5"></script><script>
 // Black Belt medal challenges.
 const CORE_COUNT = 5;
 const sample = (values, count = 1) => shuffle(values).slice(0, count);
@@ -1004,5 +1004,5 @@ function summary(){
 $('back').onclick=()=>openSkill(skill);home();
 
 </script>
-<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+<script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script>
 </body></html>
