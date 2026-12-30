@@ -27,7 +27,7 @@ const SITE = {
       { name: "Data", topics: ["Skills", "Univariate Data", "Bivariate Data", "Transformations", "Time Series"], picture: "skew-histogram" },
       { name: "Finance", topics: ["Finance Mathematics"], picture: "interest-calculations" },
       { name: "Matrices", topics: ["Matrices"], picture: "transition-matrices" },
-      { name: "Networks", topics: ["Networks"], picture: "critical-path" },
+      { name: "Networks", topics: ["Networks"], picture: "networks-explainer" },
     ],
   },
 
@@ -282,6 +282,12 @@ const PAGES = [
     title: "Transition matrices",
     about: "Watch customers move each month and find the steady state.",
     years: [11, 12], topic: "Matrices", status: "live", picture: true, added: "2026-12-30",
+  },
+  {
+    folder: "networks-explainer",
+    title: "Networks explainer",
+    about: "Every networks word shown on a graph, then walks and paths, Eulerian, Hamiltonian, shortest path, trees and flow.",
+    years: [12], topic: "Networks", status: "live", picture: true, added: "2026-12-30",
   },
   {
     folder: "critical-path",

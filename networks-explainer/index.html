@@ -1,0 +1,382 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Networks explainer</title><style>
+:root{font:16px/1.5 system-ui,-apple-system,Arial,sans-serif;color:#1e3444;background:#f3f6f8;--navy:#17394e;--soft:#4f6673;--line:#cbd8df;--pen:#ffd23f;--warn:#ffab91;--teal:#0b7d79}
+*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit;color:inherit}[hidden]{display:none!important}
+header{background:var(--navy);color:#fff;padding:26px max(20px,calc((100vw - 1120px)/2)) 0}header small{color:#c3e1ec}h1{margin:2px 0 4px;font-size:clamp(27px,4vw,38px);line-height:1.15}header p{margin:0 0 18px;color:#daedf4;max-width:60ch}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs a{color:#fff;text-decoration:none;font-weight:650;padding:10px 14px;border-radius:8px 8px 0 0}.tabs a:hover{background:#ffffff1f}.tabs a[aria-current]{background:#f3f6f8;color:var(--navy);box-shadow:inset 0 4px var(--pen)}
+main{max-width:1160px;margin:auto;padding:22px 20px 60px}h2{font-size:25px;margin:0 0 4px;line-height:1.25}h3{font-size:17px;margin:20px 0 8px}p{margin:6px 0 12px}.lead{max-width:68ch;margin-bottom:16px}
+.lay{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}.lay>*{min-width:0}
+.board{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;overflow:hidden}.board svg{display:block;width:100%;height:auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair figure{margin:0}.pair figcaption{padding:4px 6px 6px;font-size:15px;line-height:1.35}.pair b.yes{color:#176b42}.pair b.no{color:#a03a12}
+.say{background:#fff;border-left:6px solid var(--pen);border-radius:4px 10px 10px 4px;padding:12px 16px;margin:12px 0}.say h3{margin:0 0 2px;font-size:21px}.say p{margin:4px 0}.say.good{border-color:#2f9e63}.say.bad{border-color:#e5673d}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.row.end{align-items:end}
+button,.btn{background:#fff;border:1px solid #a9bcc7;border-radius:8px;padding:9px 13px;min-height:42px;cursor:pointer;font-weight:600;text-decoration:none;color:var(--navy)}button:hover{border-color:var(--navy)}button[aria-pressed=true],button.main{background:var(--navy);border-color:var(--navy);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #216aa0;outline-offset:2px}
+.words{display:flex;flex-wrap:wrap;gap:7px}.words button{padding:7px 11px;min-height:40px}.words button[aria-pressed=true]{background:var(--pen);border-color:#b98f00;color:var(--navy)}
+label{display:grid;gap:3px;font-weight:600;font-size:15px}select,input{border:1px solid #a9bcc7;border-radius:8px;padding:8px 10px;min-height:42px;background:#fff}input{width:130px}
+.soft{color:var(--soft)}.route{font-size:20px;font-weight:700;min-height:30px;overflow-wrap:anywhere}
+.five{display:grid;gap:7px}.five button{display:grid;grid-template-columns:82px 1fr;gap:4px 12px;text-align:left;align-items:center}.five button span{font-weight:400;font-size:15px;line-height:1.35}.five .best{background:var(--pen);border-color:#b98f00}.five .also{border-color:#b98f00;border-left:8px solid var(--pen)}
+.checks{list-style:none;margin:10px 0;padding:0}.checks li{padding:3px 0}.checks b{font-weight:700}
+#eTrace{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin:6px 0 16px}.four{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:stretch}.four>span{font-size:14px;font-weight:650;align-self:center;line-height:1.25}.four button{line-height:1.25}
+.scroll{overflow-x:auto}table{border-collapse:collapse;background:#fff}th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;min-width:36px}thead th{background:#e6eef2}td.box{box-shadow:inset 0 0 0 2.5px var(--teal);font-weight:750}td.new{background:#fff3c4}td button{border:0;min-height:0;padding:4px;width:100%;font-weight:600}td button[aria-pressed=true]{background:var(--pen);color:var(--navy)}
+/* graph */
+.pen{fill:none;stroke-width:17;stroke-linecap:round;stroke:var(--pen)}.pen.o{stroke:var(--warn)}.pen.t{stroke:#9bdcd1}.halo{fill:var(--pen)}.halo.o{fill:var(--warn)}.halo.t{fill:#9bdcd1}
+.ln{fill:none;stroke:var(--navy);stroke-width:2.6}.ln.dim{stroke:#b4c3cc}.ln.dash{stroke-dasharray:6 6}.tip{fill:var(--navy)}.tip.dim{fill:#b4c3cc}
+.dot{fill:var(--navy)}.dot.dim{fill:#8ba0ad}.dot.t{fill:var(--teal)}.dot.b{fill:#a64700}.vt{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}.wt{fill:var(--navy);font-weight:700;font-size:14px;text-anchor:middle;pointer-events:none}.wb{fill:#fff;pointer-events:none}.wb.y{fill:var(--pen)}
+.nb{fill:#fff;stroke:var(--navy);stroke-width:1.5}.nt{fill:var(--navy);font-size:12px;font-weight:700;text-anchor:middle;pointer-events:none}
+.hit{fill:transparent;stroke:none}.hitl{fill:none;stroke:transparent;stroke-width:28;stroke-linecap:round}.tap{cursor:pointer}.tap:focus{outline:none}.tap:focus-visible .hit{stroke:#216aa0;stroke-width:3}.tap:focus-visible .hitl{stroke:#216aa055}
+.tag{cursor:pointer}.tag rect{fill:#fff;stroke:#8ba0ad}.tag text{font-size:13px;font-weight:650;fill:var(--navy);text-anchor:middle}.tag.on rect{fill:var(--pen);stroke:#b98f00}.tag.off{opacity:.45}.tag:focus{outline:none}.tag:focus-visible rect{stroke:#216aa0;stroke-width:3}
+.cut{stroke:#c2410c;stroke-width:3;stroke-dasharray:9 6}#cTop{position:absolute;inset:0;pointer-events:none}.handle{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;cursor:ew-resize;touch-action:none;pointer-events:auto;display:grid;place-items:center;-webkit-user-select:none;user-select:none}.handle::after{content:'';width:26px;height:26px;border-radius:50%;background:#c2410c;border:2px solid #fff}.handle:focus-visible{outline-offset:-8px}
+@media(max-width:800px){header{padding:18px 16px 0}header p{display:none}h1{margin-bottom:12px}#eTrace{grid-template-columns:minmax(0,1fr);gap:14px}.tabs{gap:6px;padding-bottom:14px}.tabs a{padding:8px 11px;border-radius:8px;background:#ffffff1c;font-size:15px}.tabs a[aria-current]{background:var(--pen);box-shadow:none}main{padding:18px 14px 50px}.lay{grid-template-columns:minmax(0,1fr);gap:14px}h2{font-size:23px}th,td{padding:5px 3px;min-width:31px;font-size:15px}.four{grid-template-columns:86px 1fr 1fr}.four button{padding:8px 6px;font-size:15px}}
+</style></head><body>
+<header><small>General Mathematics · Year 12</small><h1>Networks explainer</h1><p>Tap a word to see it highlighted on a graph. Then trace it, find it and use it.</p>
+<nav class="tabs" aria-label="Sections"><a href="#words">Words</a><a href="#walks">Walks and paths</a><a href="#eulerian">Eulerian and Hamiltonian</a><a href="#shortest">Shortest path</a><a href="#trees">Spanning trees</a><a href="#flow">Flow and cuts</a></nav></header>
+<main>
+<section id="s-words"><h2>The words you need</h2><p class="lead">Tap a word, or a label on the graph.</p>
+ <div class="lay"><div><div id="wGraph"></div><div id="wSay" class="say" aria-live="polite"></div><div id="wExtra"></div></div><div id="wList"></div></div>
+ <h3 style="margin-top:34px;font-size:22px">Find it</h3><p>No labels this time. Tap the part of the graph that matches.</p>
+ <div class="lay"><div class="board" id="fGraph"></div><div><p class="route" id="fAsk"></p><div id="fSay" aria-live="polite"></div><div class="row"><button class="main" id="fNext">Next question</button><span class="soft" id="fScore"></span></div></div></div>
+</section>
+<section id="s-walks" hidden><h2>Walks, trails and paths</h2><p class="lead">Every route is a walk. Check three things to find its best name: repeated edges, repeated vertices, and whether it ends where it started.</p>
+ <div class="row" id="tMode"><button data-m="try">Try a route</button><button data-m="goal">Challenges</button><button data-m="name">Name the route</button></div>
+ <div class="lay"><div><p class="route" id="tAsk"></p><div class="board" id="tGraph"></div><p class="route" id="tRoute" aria-live="polite"></p><div class="row" id="tBtns"><button id="tUndo">Undo</button><button id="tClear">Clear</button></div></div>
+ <div><div id="tSay" aria-live="polite"></div><div class="five" id="tFive"></div><div class="row"><button class="main" id="tNext">Next</button><span class="soft" id="tScore"></span></div></div></div>
+</section>
+<section id="s-eulerian" hidden><h2>Eulerian and Hamiltonian</h2><p class="lead"><b>E</b>ulerian uses every <b>e</b>dge once. Hamiltonian visits every vertex once.</p>
+ <div class="row" id="eMode"><button data-m="trace">Trace it</button><button data-m="quiz">Quick questions</button></div>
+ <div id="eTrace"><div class="four" id="eGoal"><span></span><span>Ends somewhere else</span><span>Ends where it started</span><span>Every edge once</span><button data-g="et">Eulerian trail</button><button data-g="ec">Eulerian circuit</button><span>Every vertex once</span><button data-g="hp">Hamiltonian path</button><button data-g="hc">Hamiltonian cycle</button></div>
+ <div><h3 style="margin-top:0">Graph</h3><div class="row" id="ePick" style="margin-top:0"></div></div></div>
+ <div class="lay"><div><p class="route" id="eAsk"></p><div class="board" id="eGraph"></div><p class="route" id="eRoute" aria-live="polite"></p><div class="row" id="eBtns"><button id="eUndo">Undo</button><button id="eClear">Clear</button><button id="eDeg" aria-pressed="false">Show degrees</button></div></div>
+ <div><div id="eSay" aria-live="polite"></div><div class="row" id="eHelp"><button id="eNo">It can’t be done</button><button id="eShow">Show me one</button></div><div class="row" id="eChoices"></div><div class="row"><button class="main" id="eNext">Next question</button><span class="soft" id="eScore"></span></div>
+ <div class="say" id="eRule"><h3>Count the odd vertices</h3><p>For a connected graph:</p><p><b>None:</b> it has an Eulerian circuit. Start anywhere.</p><p><b>Two:</b> it has an Eulerian trail. Start at one odd vertex and finish at the other.</p><p><b>More than two:</b> neither.</p><p>There is no quick rule like this for Hamiltonian. You have to look for one.</p></div></div></div>
+</section>
+<section id="s-shortest" hidden><h2>Shortest path problems</h2><p class="lead">The shortest path has the smallest total weight. It isn’t always the one with the fewest edges.</p>
+ <div class="row" id="pMode"><button data-m="find">Find it by eye</button><button data-m="dij">Dijkstra’s algorithm</button><button data-m="quiz">Problems</button></div>
+ <p class="route" id="pAsk"></p>
+ <div class="lay"><div><div class="board" id="pGraph"></div><p class="route" id="pRoute" aria-live="polite"></p></div>
+ <div><div class="row end" id="pEnds" style="margin-top:0"><label>From<select id="pFrom"></select></label><label>To<select id="pTo"></select></label><button id="pNew">New network</button></div><div class="row" id="pBtns"><button id="pUndo">Undo</button><button id="pClear">Clear</button><button class="main" id="pCheck">Is it the shortest?</button><button id="pShow">Show it</button></div>
+ <div class="row" id="pSteps"><button id="pPrev">Previous</button><button class="main" id="pNext">Next step</button><button id="pAll">Show the end</button></div><div class="row end" id="pAns"><label><span id="pLab"></span><input id="pIn" autocomplete="off"></label><button class="main" id="pGo">Check</button></div><div id="pSay" aria-live="polite"></div><div class="scroll" id="pTable"></div><div class="row" id="pMore"><button class="main" id="pAgain">Next problem</button><span class="soft" id="pScore"></span></div></div></div>
+</section>
+<section id="s-trees" hidden><h2>Spanning trees</h2><p class="lead">A spanning tree joins every vertex with no cycles. The <b>minimum</b> spanning tree does it with the smallest total weight, so it answers questions like “What is the least cable needed to connect every building?”</p>
+ <div class="row" id="mMode"><button data-m="own">Build your own</button><button data-m="prim">Prim’s algorithm</button></div>
+ <div class="lay"><div class="board" id="mGraph"></div><div><div class="row" id="mBtns" style="margin-top:0"><button id="mClear">Clear</button><button id="mShow">Show the minimum</button><button id="mNew">New network</button></div><div class="row end" id="mSteps"><label>Start at<select id="mFrom"></select></label><button id="mPrev">Previous</button><button class="main" id="mNext">Next step</button></div><div id="mSay" aria-live="polite"></div></div></div>
+</section>
+<section id="s-flow" hidden><h2>Flow and cuts</h2><p class="lead">Each number is a capacity: the most that can flow along that edge. A cut is a line that separates the source S from the sink T. The <b>smallest</b> cut tells you the <b>maximum</b> flow.</p>
+ <div class="lay"><div><div class="board"><div style="position:relative"><div id="cGraph"></div><div id="cTop"><div class="handle" data-h="a" style="top:4.67%" tabindex="0" role="slider" aria-label="Top end of the cut" aria-valuemin="10" aria-valuemax="390"></div><div class="handle" data-h="b" style="top:95.33%" tabindex="0" role="slider" aria-label="Bottom end of the cut" aria-valuemin="10" aria-valuemax="390"></div></div></div></div><p class="soft">Drag either end of the dashed line.</p></div><div><div id="cSay" aria-live="polite"></div><div class="row"><button class="main" id="cCheck">Is this the minimum cut?</button><button id="cShow">Show it</button><button id="cNew">New network</button></div><div id="cVerdict" aria-live="polite"></div></div></div>
+</section>
+</main>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const list=(a,w='and')=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+w+' '+a.at(-1);
+const say=(el,html,kind='')=>{$(el).innerHTML=html?`<div class="say ${kind}">${html}</div>`:''};
+const arrow=r=>[...r].join(' → '),many=(n,w,p)=>n+' '+(n===1?w:p||w+'s');
+
+/* ---------- graphs ---------- */
+// v: where each vertex sits. e: 'AB' joins A to B, or [ 'AB', {c: bend, at: loop direction, w: weight} ]
+const G=(v,e,more={})=>({v,e:(typeof e==='string'?e.split(' '):e).map(x=>typeof x==='string'?{a:x[0],b:x[1]}:{a:x[0][0],b:x[0][1],...x[1]}),...more});
+function shape(g,e){const [x,y]=g.v[e.a],[u,v]=g.v[e.b],R=g.r||15;
+ if(e.a===e.b){const t=(e.at??90)*Math.PI/180,k=e.k||78,p=a=>[x+k*Math.cos(t+a),y+k*Math.sin(t+a)],[a,b]=p(-.62),[c,d]=p(.62);return{d:`M${x} ${y}C${a} ${b} ${c} ${d} ${x} ${y}`,m:[x*.25+(a+c)*.375,y*.25+(b+d)*.375]}}
+ const l=Math.hypot(u-x,v-y)||1,nx=-(v-y)/l,ny=(u-x)/l,mx=(x+u)/2,my=(y+v)/2;
+ if(e.c)return{d:`M${x} ${y}Q${mx+nx*e.c*2} ${my+ny*e.c*2} ${u} ${v}`,m:[mx+nx*e.c,my+ny*e.c]};
+ const X=u-(u-x)/l*(R+2),Y=v-(v-y)/l*(R+2),bx=X-(u-x)/l*13,by=Y-(v-y)/l*13;
+ return{d:g.dir?`M${x} ${y}L${bx} ${by}`:`M${x} ${y}L${u} ${v}`,m:e.t?[x+(u-x)*e.t,y+(v-y)*e.t]:[mx,my],tip:`M${X} ${Y}L${bx+nx*6.5} ${by+ny*6.5}L${bx-nx*6.5} ${by-ny*6.5}z`}}
+const ends=e=>e.a===e.b?'the loop at '+e.a:e.a+'–'+e.b;
+function draw(host,g,o={}){host=typeof host==='string'?$(host):host;const W=g.w||400,H=g.h||300,R=g.r||15;let s='';
+ (o.faces||[]).forEach(f=>s+=f.d?`<path d="${f.d}" fill="${f.fill}"/>`:`<rect width="${W}" height="${H}" fill="${f.fill}"/>`);
+ s+=o.under||'';
+ g.e.forEach((e,i)=>{if(o.e?.[i])s+=`<path class="pen ${o.e[i]}" d="${shape(g,e).d}"/>`});
+ Object.keys(g.v).forEach(n=>{if(o.v?.[n])s+=`<circle class="halo ${o.v[n]}" cx="${g.v[n][0]}" cy="${g.v[n][1]}" r="${R+8}"/>`});
+ g.e.forEach((e,i)=>{const p=shape(g,e),c=o.ec?.[i]||'';s+=`<path class="ln ${c}" d="${p.d}"/>`;if(g.dir&&p.tip)s+=`<path class="tip ${c}" d="${p.tip}"/>`});
+ s+=o.mid||'';
+ if(o.tapE)g.e.forEach((e,i)=>s+=`<g class="tap" tabindex="0" role="button" data-e="${i}" aria-label="Edge ${ends(e)}${e.w?', '+e.w:''}"><path class="hitl" d="${shape(g,e).d}"/></g>`);
+ g.e.forEach((e,i)=>{if(e.w===undefined)return;const [x,y]=shape(g,e).m,w=String(e.w).length*8+10;s+=`<rect class="wb ${o.wy?'y':''}" x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="6"/><text class="wt" x="${x}" y="${y+5}">${e.w}</text>`});
+ Object.entries(o.nums||{}).forEach(([i,t])=>{const [x,y]=shape(g,g.e[i]).m,w=Math.max(20,t.length*7+8);s+=`<rect class="nb" x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="10"/><text class="nt" x="${x}" y="${y+4.5}">${t}</text>`});
+ Object.entries(g.v).forEach(([n,[x,y]])=>{const c=`<circle class="dot ${o.vc?.[n]||''}" cx="${x}" cy="${y}" r="${R}"/>`+(g.plain?'':`<text class="vt" font-size="${R+1}" x="${x}" y="${y+R*.38}">${n}</text>`);s+=o.tapV?`<g class="tap" tabindex="0" role="button" data-v="${n}" aria-label="Vertex ${n}"><circle class="hit" cx="${x}" cy="${y}" r="${R+11}"/>${c}</g>`:c});
+ Object.entries(o.by||{}).forEach(([n,t])=>{const [x0,y]=g.v[n],w=String(t).length*8+10,up=y<=H/2+20,lp=g.e.some(e=>e.a===n&&e.b===n),Y=lp?y+15:up?y-R-14:y+R+14,x=lp?x0+34:x0;s+=`<rect class="nb" x="${x-w/2}" y="${Y-10}" width="${w}" height="20" rx="4"/><text class="nt" style="font-size:13px" x="${x}" y="${Y+4.5}">${t}</text>`});
+ s+=o.over||'';
+ host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="${o.tapV||o.tapE||o.over?'group':'img'}" aria-label="${o.label||'Graph with edges '+g.e.map(ends).join(', ')}">${s}</svg>`;
+ const wire=(sel,key,fn)=>fn&&$$(sel,host).forEach(el=>{const id=el.dataset[key],go=()=>{fn(id);$(`[data-${key}="${id}"]`,host)?.focus({preventScroll:true})};el.onclick=go;el.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();go()}}});
+ wire('[data-v]','v',o.tapV);wire('[data-e]','e',i=>o.tapE&&o.tapE(+i));wire('[data-tag]','tag',o.tapTag)}
+const between=(g,a,b)=>g.e.findIndex(e=>(e.a===a&&e.b===b)||(!g.dir&&e.a===b&&e.b===a));
+const degree=(g,n)=>g.e.reduce((t,e)=>t+(e.a===n)+(e.b===n),0),odds=g=>Object.keys(g.v).filter(n=>degree(g,n)%2);
+function pieces(g,skip=-1){const left=new Set(Object.keys(g.v));let n=0;while(left.size){n++;const todo=[[...left][0]];left.delete(todo[0]);while(todo.length){const x=todo.pop();g.e.forEach((e,i)=>{if(i===skip)return;const y=e.a===x?e.b:e.b===x?e.a:null;if(y&&left.has(y)){left.delete(y);todo.push(y)}})}}return n}
+const isBridge=(g,i)=>g.e[i].a!==g.e[i].b&&pieces(g,i)>pieces(g);
+// Highlight a route: number each edge in the order it is used. Anything repeated goes orange.
+function routeLook(g,r,warn=true){const used={},o={e:{},v:{},nums:{}};for(let i=1;i<r.length;i++)(used[between(g,r[i-1],r[i])]??=[]).push(i);
+ for(const i in used){o.nums[i]=used[i].join(', ');o.e[i]=warn&&used[i].length>1?'o':'y'}
+ const shut=r.length>1&&r[0]===r.at(-1),vs=[...(shut?r.slice(0,-1):r)];[...r].forEach(n=>o.v[n]=warn&&vs.filter(x=>x===n).length>1?'o':'y');return o}
+let playing=0;
+function play(host,g,r,extra={},done){const me=++playing;let k=calm?r.length:1;const go=()=>{if(me!==playing)return;draw(host,g,{...routeLook(g,r.slice(0,k),g===travel),...extra});if(k<r.length){k++;setTimeout(go,520)}else done&&done()};go()}
+function nameOf(g,r){const es=[];for(let i=1;i<r.length;i++)es.push(between(g,r[i-1],r[i]));const dup=a=>[...new Set(a.filter((x,i)=>a.indexOf(x)!==i))];
+ const shut=r.length>1&&r[0]===r.at(-1),repE=dup(es).map(i=>ends(g.e[i])),repV=dup([...(shut?r.slice(0,-1):r)]),trail=!repE.length,is={walk:true,trail,path:trail&&!shut&&!repV.length,circuit:trail&&shut,cycle:trail&&shut&&!repV.length};
+ return{shut,repE,repV,is,best:is.cycle?'cycle':is.circuit?'circuit':is.path?'path':is.trail?'trail':'walk'}}
+// Search every route. goal: et, ec (every edge) or hp, hc (every vertex). Returns a route or null.
+function hunt(g,goal){const V=Object.keys(g.v),all=goal[0]==='e'?g.e.length:V.length;
+ const step=(r,used)=>{const at=r.at(-1);if(goal[0]==='e'){if(used.size===all)return(r[0]===at)===(goal==='ec')?r:null}else if(r.length===all){return goal==='hp'?r:between(g,at,r[0])>=0?r+r[0]:null}
+  for(let i=0;i<g.e.length;i++){const e=g.e[i],n=e.a===at?e.b:e.b===at?e.a:null;if(!n)continue;if(goal[0]==='e'){if(used.has(i))continue;const f=step(r+n,new Set([...used,i]));if(f)return f}else{if(r.includes(n))continue;const f=step(r+n,used);if(f)return f}}return null};
+ for(const s of V){const f=step(s,new Set);if(f)return f}return null}
+function dijkstra(g,s,shut=-1){const V=Object.keys(g.v),dist={[s]:0},prev={},fixed=[s],steps=[];let at=s;
+ while(true){const look=[];g.e.forEach((e,i)=>{if(i===shut)return;const n=e.a===at?e.b:e.b===at?e.a:null;if(!n||fixed.includes(n))return;const was=dist[n],now=dist[at]+e.w;look.push({n,w:e.w,was,now});if(was===undefined||now<was){dist[n]=now;prev[n]=at}});
+  const open=V.filter(n=>!fixed.includes(n)&&dist[n]!==undefined).sort((a,b)=>dist[a]-dist[b]);const next=open[0];steps.push({at,look,dist:{...dist},fixed:[...fixed],next});if(!next)break;fixed.push(next);at=next}
+ return{dist,prev,steps,to:t=>{if(dist[t]===undefined)return null;let r=t;while(r[0]!==s)r=prev[r[0]]+r;return r}}}
+function prim(g,s){const V=Object.keys(g.v),inn=[s],steps=[];while(inn.length<V.length){const c=g.e.map((e,i)=>i).filter(i=>inn.includes(g.e[i].a)!==inn.includes(g.e[i].b)).sort((a,b)=>g.e[a].w-g.e[b].w);const i=c[0],e=g.e[i],n=inn.includes(e.a)?e.b:e.a;steps.push({i,n,from:n===e.a?e.b:e.a,choices:c,had:[...inn]});inn.push(n)}return steps}
+const lengthOf=(g,r)=>{let t=0;for(let i=1;i<r.length;i++)t+=g.e[between(g,r[i-1],r[i])].w;return t};
+const sumText=(g,r)=>{const a=[];for(let i=1;i<r.length;i++)a.push(g.e[between(g,r[i-1],r[i])].w);return a.join(' + ')+(a.length>1?' = '+lengthOf(g,r):'')};
+function allPaths(g,s,t,shut=-1){const out=[],go=r=>{const at=r.at(-1);if(at===t)return out.push(r);g.e.forEach((e,i)=>{if(i===shut)return;const n=e.a===at?e.b:e.b===at?e.a:null;if(n&&!r.includes(n))go(r+n)})};go(s);return out}
+
+/* ---------- 1. words ---------- */
+const parts=G({A:[112,70],B:[222,60],C:[112,215],D:[222,205],E:[300,135],F:[366,222],G:[355,45]},['AB',['AC',{c:27}],['AC',{c:-27}],'CD','BD','BE','DE','EF',['DD',{at:90,k:80}]]);
+const loopD=shape(parts,parts.e[8]).d,faces=[{fill:'#e8f1fb'},{d:'M112 70L222 60L222 205L112 215Q166 142.5 112 70z',fill:'#ffe48a'},{d:'M222 60L300 135L222 205z',fill:'#ffc9b5'},{d:'M112 70Q58 142.5 112 215Q166 142.5 112 70z',fill:'#bfe8df'},{d:loopD,fill:'#d8cdf5'}];
+const faceNo=[[180,143,1],[247,138,2],[112,149,3],[222,244,4],[30,275,5]].map(([x,y,n])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${n===4?14:19}" font-weight="750" fill="#17394e">${n}</text>`).join('');
+const tags=[['vertex','Vertex',112,36],['edge','Edge',168,43],['multi','Multiple|edges',42,142],['face','Face',181,138],['loop','Loop',270,256],['bridge','Bridge',304,196],['isolated','Isolated vertex',338,79],['degree','Degree 3',361,133]];
+const travel=G({A:[60,75],B:[195,45],C:[335,80],D:[340,230],E:[195,190],F:[60,235]},'AB BC CD DE EF FA BE AE CE');
+const house=G({A:[110,122],B:[290,122],C:[290,254],D:[110,254],E:[200,46]},['EA','EB','AB',['AC',{t:.27}],'AD','BC',['BD',{t:.27}],'CD']);
+const bow=G({A:[60,60],B:[60,240],C:[200,150],D:[340,60],E:[340,240]},'AB AC BC CD CE DE');
+const k4=G({A:[200,45],B:[60,255],C:[340,255],D:[200,175]},'AB AC AD BC BD CD');
+const hexa=G({A:[200,45],B:[330,95],C:[330,207],D:[200,255],E:[70,207],F:[70,95]},'AB BC CD DE EF FA AC CE EA');
+const ferry=G({P:[200,45],Q:[200,255],A:[55,150],B:[150,150],C:[250,150],D:[345,150]},'PA PB PC PD QA QB QC QD');
+const spots={v1:{A:[38,150],B:[128,55],C:[128,245],D:[205,150],E:[285,55],F:[285,245],G:[362,150]},e1:'AB AC AD BD CD BE CF DE DF EG FG DG'.split(' '),v2:{A:[40,95],B:[148,50],C:[258,50],D:[360,95],E:[40,205],F:[148,250],G:[258,250],H:[360,205]},e2:'AB BC CD EF FG GH AE BE BF CF CG DG DH'.split(' ')};
+const net=(k,w)=>G(spots['v'+k],spots['e'+k].map((e,i)=>[e,{w:w[i]}]));
+const flowNet=w=>G({S:[34,150],A:[140,62],B:[140,238],C:[262,62],D:[262,238],T:[366,150]},'SA SB AB AC CB BD DC CT DT'.split(' ').map((e,i)=>[e,{w:w[i]}]),{dir:1});
+const demo=net(1,[4,7,12,5,3,9,8,6,7,5,4,11]),demoFlow=flowNet([9,8,3,7,4,6,2,6,7]);
+const S=(v,e,more)=>G(v,e,{w:180,h:150,r:10,plain:1,...more});
+const pent={A:[90,20],B:[155,65],C:[130,130],D:[50,130],E:[25,65]};
+const words=[
+['Parts of a graph',[
+ {id:'vertex',n:'Vertex',d:'A point on the graph. More than one are called vertices.',t:'This graph has 7 vertices, A to G.',v:'ABCDEFG'},
+ {id:'edge',n:'Edge',d:'A line that joins two vertices, or joins a vertex to itself.',t:'This graph has 9 edges.',e:[0,1,2,3,4,5,6,7,8]},
+ {id:'degree',n:'Degree',d:'The number of edge ends that meet at a vertex.',t:'E has degree 3. D has degree 5, because a loop counts twice. The degrees add up to 18, which is always double the number of edges.',deg:1,v:'ED'},
+ {id:'loop',n:'Loop',d:'An edge that starts and ends at the same vertex.',t:'The loop at D adds 2 to its degree.',e:[8]},
+ {id:'multi',n:'Multiple edges',d:'Two or more edges that join the same pair of vertices.',t:'A and C are joined twice.',e:[1,2]},
+ {id:'bridge',n:'Bridge',d:'An edge that holds part of the graph on. Take it away and the graph splits.',t:'Without E–F, vertex F is cut off.',e:[7]},
+ {id:'isolated',n:'Isolated vertex',d:'A vertex with no edges.',t:'G has degree 0.',v:'G'},
+ {id:'face',n:'Face',d:'A region closed in by edges, when no edges cross. The region outside the graph counts too.',t:'This graph has 5 faces. Face 4 is inside the loop and face 5 is everything outside.',face:1},
+ {id:'euler',n:'Euler’s formula',d:'For a connected planar graph: vertices − edges + faces = 2.',t:'v − e + f = 6 − 9 + 5 = 2. G is left out because the graph has to be connected.',face:1,noG:1},
+ {id:'matrix',n:'Adjacency matrix',d:'A table that counts the edges joining each pair of vertices.',t:'Tap a number to see its edges. A loop counts as 1 here, even though it adds 2 to the degree.',mat:1}]],
+['Types of graph',[
+ {id:'connected',n:'Connected graph',d:'You can get from any vertex to any other vertex.',yes:[S(pent,'AB BC CD AE AC'),{},'Every vertex can be reached.'],no:[S(pent,'AB AE BE CD'),{e:{3:'o'},v:{C:'o',D:'o'}},'These two vertices are cut off.']},
+ {id:'simple',n:'Simple graph',d:'A graph with no loops and no multiple edges.',yes:[S(pent,'AB BC CD DE AE BE'),{},'No loops. No pair joined twice.'],no:[S({A:[45,40],B:[140,40],C:[140,118],D:[45,118]},['AB','BC',['CD',{c:9}],['CD',{c:-9}],'AD',['AC',{}],['BB',{at:0,k:44}]]),{e:{2:'o',3:'o',6:'o'}},'It has a loop and multiple edges.']},
+ {id:'complete',n:'Complete graph',d:'A simple graph where every vertex is joined to every other vertex.',t:'With n vertices there are n(n − 1) ÷ 2 edges. For 5 vertices: 5 × 4 ÷ 2 = 10.',yes:[S(pent,'AB AC AD AE BC BD BE CD CE DE'),{},'All 10 edges are there.'],no:[S(pent,'AB AC AD AE BC BD BE CD CE'),{v:{D:'o',E:'o'}},'These two aren’t joined.']},
+ {id:'planar',n:'Planar graph',d:'A graph that can be drawn with no edges crossing.',t:'Edges cross in the first drawing, but it can be redrawn without a crossing. That makes it planar.',yes:[S({A:[40,28],B:[140,28],C:[140,122],D:[40,122]},'AB BC CD AD AC BD'),{},'Press Move to untangle it.'],to:{A:[90,16],B:[90,86],C:[162,134],D:[18,134]},no:[S({A:[30,28],B:[90,28],C:[150,28],D:[30,122],E:[90,122],F:[150,122]},'AD AE AF BD BE BF CD CE CF'),{},'However you move this one, some edges still cross.']},
+ {id:'iso',n:'Isomorphic graphs',d:'Graphs with exactly the same connections, even if they are drawn differently.',yes:[S(pent,'AB BC CD DE AE AC'),{},'Press Move. The drawing changes, the connections don’t.'],to:{A:[30,35],B:[90,20],C:[150,35],D:[150,122],E:[30,122]},no:[S({A:[90,75],B:[28,28],C:[28,122],D:[152,28],E:[152,122]},'AB AC BC AD AE DE'),{v:{A:'o'}},'Also 5 vertices and 6 edges, but one has degree 4. It’s not the same graph.']},
+ {id:'subgraph',n:'Subgraph',d:'Part of a graph, made only from its vertices and edges.',yes:[S(pent,'AB BC CD DE AE AC'),{e:{0:'y',1:'y',5:'y'},v:{A:'y',B:'y',C:'y'}},'The highlighted part is a subgraph.'],no:[S(pent,'AB BC CD DE AE AC BD'),{e:{1:'y',2:'y',6:'o'},v:{B:'y',C:'y',D:'y'},ec:{6:'dash'}},'The dashed edge isn’t in the first graph.']},
+ {id:'bipartite',n:'Bipartite graph',d:'The vertices split into two groups, and every edge goes from one group to the other.',t:'It is used for matching, such as people to jobs.',yes:[S({A:[40,28],B:[40,75],C:[40,122],D:[140,28],E:[140,75],F:[140,122]},'AD AE BD CE CF'),{vc:{D:'b',E:'b',F:'b'}},'Every edge crosses between the groups.'],no:[S({A:[40,28],B:[40,122],D:[140,28],E:[140,122]},'AD AE BD AB'),{e:{3:'o'},vc:{D:'b',E:'b'}},'This edge stays inside one group.']},
+ {id:'digraph',n:'Directed graph',d:'A graph where each edge has a direction. Also called a digraph.',yes:[S({A:[25,75],B:[90,25],C:[90,125],D:[155,75]},'AB AC BD CD BC',{dir:1}),{},'You can only travel with the arrows.'],no:[S({A:[25,75],B:[90,25],C:[90,125],D:[155,75]},'AB AC BD CD BC'),{},'You can travel either way.']},
+ {id:'weighted',n:'Weighted graph',d:'A graph with a number on each edge, such as a distance, time or cost.',t:'A weighted graph is often called a network.',yes:[S({A:[25,75],B:[90,25],C:[90,125],D:[155,75]},[['AB',{w:4}],['AC',{w:7}],['BD',{w:6}],['CD',{w:3}]]),{},'Every edge has a weight.'],no:[S({A:[25,75],B:[90,25],C:[90,125],D:[155,75]},'AB AC BD CD'),{},'No numbers on the edges.']}]],
+['Ways to travel',[
+ {id:'walk',n:'Walk',d:'Any trip along the edges. You can repeat edges and vertices.',t:'This one goes along B–C twice.',g:travel,r:'ABCBE',go:'walks'},
+ {id:'trail',n:'Trail',d:'A walk with no repeated edges. Vertices can repeat.',t:'It passes through E twice but never reuses an edge.',g:travel,r:'ABECDEF',go:'walks'},
+ {id:'path',n:'Path',d:'A walk with no repeated edges and no repeated vertices.',g:travel,r:'ABCDEF',go:'walks'},
+ {id:'circuit',n:'Circuit',d:'A trail that starts and ends at the same vertex.',t:'E is also used in the middle, so this is a circuit but not a cycle.',g:travel,r:'EABECDE',go:'walks'},
+ {id:'cycle',n:'Cycle',d:'A path that comes back to where it started. Only the starting vertex is used twice.',g:travel,r:'ABCEFA',go:'walks'}]],
+['Every edge or every vertex',[
+ {id:'et',n:'Eulerian trail',d:'A trail that uses every edge once and ends at a different vertex.',t:'Exactly two vertices are odd, C and D. It starts at one and ends at the other.',g:house,r:'et',go:'eulerian'},
+ {id:'ec',n:'Eulerian circuit',d:'A circuit that uses every edge once.',t:'Every vertex has an even degree.',g:hexa,r:'ec',go:'eulerian'},
+ {id:'hp',n:'Hamiltonian path',d:'A path that visits every vertex once. It doesn’t have to use every edge.',g:bow,r:'hp',go:'eulerian'},
+ {id:'hc',n:'Hamiltonian cycle',d:'A cycle that visits every vertex once and returns to the start.',g:house,r:'hc',go:'eulerian'}]],
+['Trees, shortest path and flow',[
+ {id:'tree',n:'Tree',d:'A connected graph with no cycles.',t:'A tree always has one less edge than it has vertices.',yes:[S({A:[90,22],B:[45,70],C:[135,70],D:[20,125],E:[70,125],F:[135,125]},'AB AC BD BE CF'),{},'6 vertices and 5 edges.'],no:[S({A:[90,22],B:[45,70],C:[135,70],D:[20,125],E:[70,125],F:[135,125]},'AB AC BC BD BE CF'),{e:{0:'o',1:'o',2:'o'}},'It has a cycle.'],go:'trees'},
+ {id:'spanning',n:'Spanning tree',d:'A tree that joins every vertex of the graph.',t:'7 vertices, so 6 edges. Most graphs have many spanning trees.',g:demo,es:[0,3,4,5,6,9],go:'trees'},
+ {id:'mst',n:'Minimum spanning tree',d:'The spanning tree with the smallest total weight.',g:demo,mst:1,go:'trees'},
+ {id:'shortest',n:'Shortest path',d:'The path between two vertices with the smallest total weight.',g:demo,sp:'AG',go:'shortest'},
+ {id:'source',n:'Source',d:'The vertex where the flow starts.',t:'Edges only lead away from S.',g:demoFlow,v:'S',go:'flow'},
+ {id:'sink',n:'Sink',d:'The vertex where the flow ends.',t:'Edges only lead into T.',g:demoFlow,v:'T',go:'flow'},
+ {id:'capacity',n:'Capacity',d:'The most that can flow along an edge.',t:'Up to 9 can flow from S to A.',g:demoFlow,wy:1,go:'flow'},
+ {id:'cut',n:'Cut',d:'A line that separates the source from the sink. Its capacity is the total of the edges crossing from the source side to the sink side.',t:'This cut has capacity 7 + 6 = 13. C to B goes back to the source side, so it isn’t counted.',g:demoFlow,cut:1,go:'flow'}]]];
+const allWords=words.flatMap(w=>w[1]);let word=null,shifted=false;
+const partTags=on=>tags.map(([id,t,x,y])=>{const L=t.split('|'),w=Math.max(...L.map(l=>l.length))*7.3+12,h=5+16*L.length;return`<g class="tag ${on?on===id?'on':'off':''}" data-tag="${id}" tabindex="0" role="button" aria-label="${L.join(' ')}"><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="5"/>${L.map((l,i)=>`<text x="${x}" y="${y-h/2+15.5+16*i}">${l}</text>`).join('')}</g>`}).join('');
+const mark=(keys,c='y')=>Object.fromEntries([...keys].map(k=>[k,c]));
+function showWord(id){word=allWords.find(w=>w.id===id)||null;shifted=false;playing++;const box=$('#wGraph'),w=word;$('#wExtra').innerHTML='';
+ $$('#wList button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===id));
+ if(!w){box.innerHTML='<div class="board"></div>';draw(box.firstChild,parts,{over:partTags(),tapTag:showWord,label:'Labelled graph'});$('#wSay').innerHTML='<h3>Start here</h3><p>The labels show the main parts of a graph. Tap one to highlight it.</p>';return}
+ $('#wSay').innerHTML=`<h3>${w.n}</h3><p>${w.d}</p>`+(w.t?`<p class="soft">${w.t}</p>`:'')+(w.go?`<p><a class="btn" style="display:inline-block;margin-top:4px" href="#${w.go}">Practise this</a></p>`:'');
+ if(w.yes)return showPair();
+ box.innerHTML='<div class="board"></div>';const b=box.firstChild;
+ if(w.g){const g=w.g;
+  if(w.r){const r=w.r.length===2?hunt(g,w.r):w.r;$('#wSay h3').insertAdjacentHTML('afterend',`<p class="route">${arrow(r)}</p>`);$('#wExtra').innerHTML='<button id="wPlay">Play it again</button>';$('#wPlay').onclick=()=>play(b,g,r);return play(b,g,r)}
+  if(w.mst){const m=prim(g,'A').map(s=>s.i);$('#wSay .btn').parentElement.insertAdjacentHTML('beforebegin',`<p class="soft">Total: ${m.map(i=>g.e[i].w).join(' + ')} = ${m.reduce((t,i)=>t+g.e[i].w,0)}.</p>`);return draw(b,g,{e:mark(m),v:mark(Object.keys(g.v))})}
+  if(w.sp){const r=dijkstra(g,'A').to('G');$('#wSay .btn').parentElement.insertAdjacentHTML('beforebegin',`<p class="soft">From A to G: ${arrow(r)}. ${sumText(g,r)}.</p>`);return draw(b,g,{...routeLook(g,r),nums:{}})}
+  if(w.cut)return draw(b,g,{e:{3:'y',5:'y'},ec:{4:'dim'},mid:'<path class="cut" d="M201 12L201 288"/>'});
+  return draw(b,g,{e:mark(w.es||[]),v:mark(w.v||(w.es?Object.keys(g.v):[])),wy:w.wy})}
+ const o={over:partTags(id),tapTag:showWord,v:mark(w.v||[]),e:mark(w.e||[])};
+ if(w.deg){o.by=Object.fromEntries(Object.keys(parts.v).map(n=>[n,degree(parts,n)]));o.over=''}
+ if(w.face){o.faces=faces;o.over=faceNo;if(w.noG){o.vc={G:'dim'}}}
+ if(w.mat){o.over='';const V='ABCDEFG',n=(a,c)=>parts.e.filter(e=>(e.a===a&&e.b===c)||(e.a===c&&e.b===a)).length;
+  $('#wExtra').innerHTML=`<div class="scroll"><table><thead><tr><th></th>${[...V].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${[...V].map(a=>`<tr><th>${a}</th>${[...V].map(c=>`<td><button data-cell="${a+c}" aria-pressed="false" aria-label="Row ${a}, column ${c}: ${n(a,c)}">${n(a,c)}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const cell=k=>{$$('[data-cell]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cell===k));draw(b,parts,{v:mark(k),e:mark(parts.e.map((e,i)=>e.a+e.b===k||e.b+e.a===k?i:-1).filter(i=>i>=0))})};
+  $$('[data-cell]').forEach(x=>x.onclick=()=>cell(x.dataset.cell));return cell('AC')}
+ draw(b,parts,o)}
+function showPair(){const w=word,box=$('#wGraph'),fig=(k,l)=>`<figure class="board"><div data-k="${k}"></div><figcaption><b class="${k}">${l}</b> ${w[k][2]}</figcaption></figure>`;box.innerHTML='<div class="pair">'+fig('yes','Yes.')+fig('no','No.')+'</div>'+(w.to?'<div class="row"><button id="wMove">Move</button></div>':'');
+ ['yes','no'].forEach(k=>draw($(`[data-k=${k}]`,box),w[k][0],w[k][1]));
+ if(w.to)$('#wMove').onclick=()=>{const me=++playing,g=w.yes[0],a=shifted?w.to:g.v,z=shifted?g.v:w.to,t0=performance.now();shifted=!shifted;$('#wMove').textContent=shifted?'Move back':'Move';const f=now=>{if(me!==playing)return;let p=calm?1:Math.min(1,(now-t0)/900);const q=p*p*(3-2*p),v={};for(const n in a)v[n]=[a[n][0]+(z[n][0]-a[n][0])*q,a[n][1]+(z[n][1]-a[n][1])*q];draw($('[data-k=yes]',box),{...g,v},w.yes[1]);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}}
+$('#wList').innerHTML='<div class="row" style="margin-top:0"><button data-w="">Show all the labels</button></div>'+words.map(([t,ws])=>`<h3>${t}</h3><div class="words">${ws.map(w=>`<button data-w="${w.id}" aria-pressed="false">${w.n}</button>`).join('')}</div>`).join('');
+$$('#wList button').forEach(b=>b.onclick=()=>{showWord(b.dataset.w);const top=$('#wGraph').getBoundingClientRect().top;if(top<0)$('#wGraph').scrollIntoView({behavior:calm?'auto':'smooth',block:'start'})});
+
+/* find it */
+const finds=[G({A:[60,70],B:[180,80],C:[180,205],D:[60,205],E:[285,150],F:[350,240],G:[345,50]},['AB','BC','CD','AD','CE',['EF',{c:14}],['EF',{c:-14}],['BB',{at:270}]]),
+ G({A:[45,230],B:[120,140],C:[185,245],D:[225,110],E:[330,60],F:[345,190],G:[60,45]},['AB',['BC',{c:15}],['BC',{c:-15}],'BD','CD','DE','EF','DF',['EE',{at:180,k:60}]]),
+ G({A:[55,60],B:[165,55],C:[110,160],D:[215,175],E:[330,150],F:[320,255],G:[60,250],H:[330,45]},['AB','AC','BC','CD','DE',['DF',{}],['EF',{c:13}],['EF',{c:-13}],['CG',{}],['AA',{at:180,k:50}]])];
+let fq={},fRight=0,fTotal=0;
+function findNext(){const g=pick(finds.filter(x=>x!==fq.g)),V=Object.keys(g.v),E=g.e.map((e,i)=>i),dbl=i=>g.e[i].a!==g.e[i].b&&g.e.some((e,j)=>j!==i&&((e.a===g.e[i].a&&e.b===g.e[i].b)||(e.a===g.e[i].b&&e.b===g.e[i].a)));
+ const k=pick([...new Set(V.map(n=>degree(g,n)))].filter(d=>d>0)),qs=[
+ {ask:'Tap a bridge.',e:E.filter(i=>isBridge(g,i)),no:i=>`Without ${ends(g.e[i])} you could still get to every vertex it joins another way. Look for an edge that is the only way across.`,why:i=>`Take ${ends(g.e[i])} away and part of the graph is cut off.`},
+ {ask:'Tap the loop.',e:E.filter(i=>g.e[i].a===g.e[i].b),no:i=>`${ends(g.e[i])} joins two different vertices. A loop comes back to the same one.`,why:()=>'It starts and ends at the same vertex.'},
+ {ask:'Tap one of the multiple edges.',e:E.filter(dbl),no:()=>'Look for two vertices that are joined more than once.',why:i=>`${g.e[i].a} and ${g.e[i].b} are joined twice.`},
+ {ask:'Tap the isolated vertex.',v:V.filter(n=>!degree(g,n)),no:n=>`${n} has degree ${degree(g,n)}. An isolated vertex has no edges at all.`,why:n=>`${n} has no edges, so its degree is 0.`},
+ {ask:`Tap a vertex with degree ${k}.`,v:V.filter(n=>degree(g,n)===k),no:n=>`${n} has degree ${degree(g,n)}. Count the edge ends, and count a loop twice.`,why:n=>`${many(k,'edge end')} ${k===1?'meets':'meet'} at ${n}.`},
+ {ask:'Tap a vertex with an odd degree.',v:odds(g),no:n=>`${n} has degree ${degree(g,n)}, which is even.`,why:n=>`${n} has degree ${degree(g,n)}.`}].filter(q=>q.ask!==fq.ask&&(q.e||q.v).length);
+ fq={g,done:false,tried:false,...pick(qs)};$('#fAsk').textContent=fq.ask;say('#fSay','');findDraw()}
+function findDraw(o={}){const tap=kind=>x=>{if(fq.done)return;const want=fq[kind],ok=want&&want.includes(x),m={[kind==='e'?'e':'v']:{[x]:ok?'y':'o'}};if(!fq.tried){fTotal++;if(ok)fRight++}fq.tried=true;
+  if(ok){fq.done=true;say('#fSay','<b>Yes.</b> '+fq.why(x),'good')}else say('#fSay',want?'<b>Not that one.</b> '+fq.no(x):kind==='e'?'That’s an edge. Tap a vertex.':'That’s a vertex. Tap an edge.','bad');$('#fScore').textContent=`${fRight} of ${fTotal} right first go`;findDraw(m)};
+ draw('#fGraph',fq.g,{...o,tapE:tap('e'),tapV:tap('v')})}
+$('#fNext').onclick=findNext;
+
+/* ---------- 2. walks and paths ---------- */
+const five=[['walk','Anything goes.','ABCBE'],['trail','No repeated edges.','ABECDEF'],['path','No repeated edges or vertices.','ABCDE'],['circuit','A trail that ends where it started.','EABECDE'],['cycle','A path that ends where it started.','ABCEFA']];
+const goals=[['Make a walk that is not a trail.',n=>n.best==='walk','You repeated an edge, so it can’t be a trail.','Go along an edge, then use the same edge again.'],['Make a trail that is not a path.',n=>n.best==='trail','A vertex repeats but no edge does.','Pass through one vertex twice using different edges, and end somewhere other than the start.'],['Make a path from A to D that uses exactly 4 edges.',(n,r)=>n.best==='path'&&r[0]==='A'&&r.at(-1)==='D'&&r.length===5,'Four edges, and no vertex repeats.','Start at A. Try going through B.'],['Make a circuit that is not a cycle.',n=>n.best==='circuit','It ends where it started, and a vertex in the middle repeats.','E has the most edges. Try two loops that both go through E.'],['Make a cycle that uses exactly 4 edges.',(n,r)=>n.best==='cycle'&&r.length===5,'Four edges, back to the start, nothing else repeated.','Look for a four-sided shape.'],['Make a path that visits every vertex.',(n,r)=>n.best==='path'&&r.length===6,'You’ve also just made a Hamiltonian path.','Go around the outside.']];
+let t={mode:'try',r:'',goal:0,q:'',right:0,total:0};
+const cap=s=>s[0].toUpperCase()+s.slice(1),an=w=>'a '+w;
+const reason=n=>n.best==='walk'?`It uses ${list(n.repE)} more than once, so it can only be called a walk.`:n.best==='trail'?`No edge repeats, but ${list(n.repV)} does. That makes it a trail, not a path.`:n.best==='path'?'No edges repeat and no vertices repeat.':n.best==='circuit'?`It ends where it started and no edge repeats, but ${list(n.repV)} is also used in the middle. That makes it a circuit, not a cycle.`:'It ends where it started, and nothing else repeats.';
+function tRender(){const m=t.mode,quiz=m==='name';$$('#tMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#tBtns').hidden=quiz;$('#tNext').hidden=m==='try';$('#tScore').hidden=!quiz;$('#tAsk').hidden=m==='try';
+ $('#tAsk').textContent=quiz?'What is the best name for this route?':m==='goal'?`${t.goal+1} of ${goals.length}. ${goals[t.goal][0]}`:'';$('#tNext').textContent=quiz?'Next route':'Next challenge';
+ $('#tFive').innerHTML=five.map(([w,d])=>`<button data-five="${w}">${cap(w)}<span>${d}</span></button>`).join('');$$('#tFive button').forEach(b=>b.onclick=()=>quiz?tAnswer(b.dataset.five):m==='try'?tExample(b.dataset.five):null);$('#tFive').hidden=m==='goal';tDraw()}
+function tDraw(){const r=t.mode==='name'?t.q:t.r,n=nameOf(travel,r);draw('#tGraph',travel,{...routeLook(travel,r,t.mode!=='name'||t.done),tapV:t.mode==='name'?null:tTap});$('#tRoute').textContent=r?arrow(r):'Tap a vertex to start.';if(t.mode==='name')return;
+ $('#tUndo').disabled=$('#tClear').disabled=!r;tStatus(n)}
+function tStatus(n){const r=t.r,ok=r.length>1;
+ if(t.mode==='try'){$$('#tFive button').forEach(b=>{const w=b.dataset.five;b.className=ok&&n.best===w?'best':ok&&n.is[w]?'also':''});
+  say('#tSay',ok?`<h3>${cap(n.best)}</h3><ul class="checks"><li>Repeated edges: <b>${n.repE.length?list(n.repE):'none'}</b></li><li>Repeated vertices: <b>${n.repV.length?list(n.repV):'none'}</b></li><li>Ends where it started: <b>${n.shut?'yes':'no'}</b></li></ul>${n.best==='path'?'<p class="soft">Every path is also a trail and a walk. Use the most exact name.</p>':n.best==='cycle'?'<p class="soft">Every cycle is also a circuit. Use the most exact name.</p>':''}`:'<h3>Your turn</h3><p>Tap vertices to make a route, or tap a word below to see an example.</p>')}
+ else{const [,test,yes,hint]=goals[t.goal];ok&&test(n,r)?say('#tSay','<b>That’s it.</b> '+yes,'good'):say('#tSay',(ok?`So far this is ${an(n.best)}. `:'')+`<details><summary>Hint</summary>${hint}</details>`)}}
+function tTap(v){playing++;if(t.r&&(t.r.at(-1)===v||between(travel,t.r.at(-1),v)<0)){if(t.r.at(-1)!==v)say('#tSay',`<b>${t.r.at(-1)} isn’t joined to ${v}.</b> Pick a vertex at the other end of one of its edges.`,'bad');return}if(t.r.length>=16)return say('#tSay','That’s a long route. Undo or clear it to keep going.','bad');t.r+=v;tDraw()}
+function tExample(w){const r=five.find(f=>f[0]===w)[2];t.r='';play('#tGraph',travel,r,{},()=>{t.r=r;tDraw()});$('#tRoute').textContent=arrow(r);say('#tSay',`<h3>${cap(w)}</h3><p>Watch the numbers.</p>`)}
+function tQuiz(){const w=pick(five.map(f=>f[0]).filter(x=>x!==t.last));let r;for(let i=0;i<20000;i++){r=pick([...'ABCDEF']);const k=rnd(3,7);while(r.length<=k){const at=r.at(-1);r+=pick([...'ABCDEF'].filter(x=>between(travel,at,x)>=0))}if(nameOf(travel,r).best===w)break}t.last=w;t.q=r;t.done=false;t.tried=false;say('#tSay','');tRender()}
+function tAnswer(w){if(t.done)return;const n=nameOf(travel,t.q),ok=w===n.best;if(!t.tried){t.total++;if(ok)t.right++}t.tried=true;$('#tScore').textContent=`${t.right} of ${t.total} right first go`;
+ if(ok){t.done=true;tDraw();$(`[data-five=${w}]`).className='best';return say('#tSay',`<b>Yes, ${an(w)}.</b> ${reason(n)}`,'good')}
+ say('#tSay',n.is[w]?`<b>True, but there’s a more exact name.</b> Check ${w==='walk'?'whether any edge repeats':w==='trail'?(n.shut?'where it ends':'whether any vertex repeats'):'whether any vertex repeats in the middle'}.`:`<b>Not ${an(w)}.</b> ${w==='path'||w==='trail'?(n.repE.length?'An edge is used more than once.':n.shut&&w==='path'?'It ends where it started.':'A vertex repeats.'):!n.shut?'It doesn’t end where it started.':n.repE.length?'An edge is used more than once.':'A vertex repeats in the middle.'}`,'bad')}
+$$('#tMode button').forEach(b=>b.onclick=()=>{playing++;t.mode=b.dataset.m;t.r='';t.mode==='name'?tQuiz():tRender()});
+$('#tUndo').onclick=()=>{playing++;t.r=t.r.slice(0,-1);tDraw()};$('#tClear').onclick=()=>{playing++;t.r='';tDraw()};$('#tNext').onclick=()=>{if(t.mode==='name')return tQuiz();t.goal=(t.goal+1)%goals.length;t.r='';tRender()};
+
+/* ---------- 3. Eulerian and Hamiltonian ---------- */
+const maps=[['House',house],['Bow tie',bow],['Pyramid',k4],['Hexagon',hexa],['Ferry',ferry]];
+const whyNot={'Bow tie hc':'Every trip between the two triangles goes through C, so you would have to use C twice.','Ferry hp':'A, B, C and D only join to P and Q. You need P or Q between each pair of them, and you run out.','Ferry hc':'A, B, C and D only join to P and Q. You need P or Q between each pair of them, and you run out.'};
+const goalName={et:'Eulerian trail',ec:'Eulerian circuit',hp:'Hamiltonian path',hc:'Hamiltonian cycle'};
+let u={mode:'trace',g:0,goal:'et',r:'',deg:false,right:0,total:0};
+const eg=()=>u.mode==='quiz'?u.q.g:maps[u.g][1],usedE=(g,r)=>{const s=new Set;for(let i=1;i<r.length;i++)s.add(between(g,r[i-1],r[i]));return s};
+const oddText=g=>{const o=odds(g);return o.length?`This graph has ${o.length} odd vertices: ${list(o)}.`:'Every vertex in this graph is even.'};
+function eMoves(g,r,goal){const at=r.at(-1),us=usedE(g,r),V=Object.keys(g.v);return V.filter(n=>{const i=between(g,at,n);if(i<0||n===at)return false;return goal[0]==='e'?!us.has(i):!r.includes(n)||(goal==='hc'&&n===r[0]&&r.length===V.length)})}
+function eDone(g,r,goal){const V=Object.keys(g.v).length;return goal[0]==='e'?usedE(g,r).size===g.e.length&&(r[0]===r.at(-1))===(goal==='ec'):goal==='hp'?r.length===V:r.length===V+1}
+function eRender(){const quiz=u.mode==='quiz';$$('#eMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===u.mode));$('#eTrace').hidden=$('#eHelp').hidden=$('#eRoute').hidden=$('#eUndo').hidden=$('#eClear').hidden=quiz;$('#eNext').hidden=$('#eScore').hidden=$('#eChoices').hidden=$('#eAsk').hidden=!quiz;
+ $$('#eGoal button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===u.goal));$$('#ePick button').forEach((b,i)=>b.setAttribute('aria-pressed',i===u.g));$('#eDeg').setAttribute('aria-pressed',u.deg);$('#eDeg').textContent=u.deg?'Hide degrees':'Show degrees';eDraw()}
+function eDraw(note){const g=eg(),o={};if(u.deg)o.by=Object.fromEntries(Object.keys(g.v).map(n=>[n,degree(g,n)]));
+ if(u.mode==='quiz')return draw('#eGraph',g,{...o,...u.q.look,tapV:u.q.kind==='join'?eJoin:null});
+ const r=u.r,look=routeLook(g,r,false);if(u.goal[0]==='h'){look.ec={};g.e.forEach((e,i)=>{if(!look.e[i]&&r)look.ec[i]='dim'})}draw('#eGraph',g,{...o,...look,tapV:eTap});$('#eRoute').textContent=r?arrow(r):'Tap a vertex to start.';$('#eUndo').disabled=$('#eClear').disabled=!r;if(note)return;
+ const V=Object.keys(g.v).length,us=usedE(g,r).size,prog=u.goal[0]==='e'?`${us} of ${g.e.length} edges used`:`${new Set(r).size} of ${V} vertices visited`;
+ if(r&&eDone(g,r,u.goal))return say('#eSay',`<h3>${goalName[u.goal]} found</h3><p>${u.goal[0]==='e'?'Every edge used once':'Every vertex visited once'}${u.goal==='ec'||u.goal==='hc'?', and you’re back at the start':''}. ${u.goal==='et'?`It started at ${r[0]} and ended at ${r.at(-1)}, the two odd vertices.`:''}</p>`,'good');
+ if(r.length>1&&u.goal==='et'&&us===g.e.length)return say('#eSay','<h3>That’s a circuit</h3><p>You used every edge but ended where you started, so it’s an Eulerian circuit. An Eulerian trail ends somewhere else.</p>','bad');
+ if(r.length&&!eMoves(g,r,u.goal).length)return say('#eSay',`<h3>Stuck</h3><p>${prog}. Undo, start somewhere else, or decide it can’t be done.</p>`,'bad');
+ say('#eSay',`<h3>${goalName[u.goal]}</h3><p>${r?prog+'.':u.goal[0]==='e'?'Use every edge once. You can pass through a vertex more than once.':'Visit every vertex once. You don’t need every edge.'}</p>`)}
+function eTap(n){playing++;const g=eg(),r=u.r;if(!r){u.r=n;return eDraw()}if(n===r.at(-1)||eDone(g,r,u.goal))return;if(eMoves(g,r,u.goal).includes(n)){u.r+=n;return eDraw()}
+ say('#eSay',between(g,r.at(-1),n)<0?`<b>${r.at(-1)} isn’t joined to ${n}.</b>`:u.goal[0]==='e'?`<b>You’ve already used ${r.at(-1)}–${n}.</b> Each edge can only be used once.`:`<b>You’ve already visited ${n}.</b> ${u.goal==='hc'&&n===r[0]?'Visit every other vertex before you go back.':'Each vertex can only be visited once.'}`,'bad')}
+$('#ePick').innerHTML=maps.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
+$$('#ePick button').forEach(b=>b.onclick=()=>{playing++;u.g=+b.dataset.i;u.r='';eRender()});$$('#eGoal button').forEach(b=>b.onclick=()=>{playing++;u.goal=b.dataset.g;u.r='';eRender()});
+$('#eUndo').onclick=()=>{playing++;u.r=u.r.slice(0,-1);eDraw()};$('#eClear').onclick=()=>{playing++;u.r='';eDraw()};$('#eDeg').onclick=()=>{playing++;u.deg=!u.deg;eRender();if(u.deg&&u.mode==='trace'&&!u.r)say('#eSay',`<h3>Degrees</h3><p>${oddText(eg())}</p>`)};
+const cannot=()=>{const g=eg(),o=odds(g);if(u.goal==='et')return o.length?`It has ${o.length} odd vertices (${list(o)}). An Eulerian trail needs exactly two.`:'Every vertex is even, so using every edge always brings you back to the start. That’s a circuit, not a trail.';if(u.goal==='ec')return`${cap(list(o))} are odd. An Eulerian circuit needs every vertex to be even.`;return whyNot[maps[u.g][0]+' '+u.goal]};
+$('#eNo').onclick=()=>{playing++;const f=hunt(eg(),u.goal);f?say('#eSay',`<b>It can be done.</b> ${u.goal[0]==='e'?oddText(eg())+(u.goal==='et'?' Start at one of them.':' Start anywhere.'):'Try a different starting vertex, or press Show me one.'}`,'bad'):say('#eSay',`<b>Right, it can’t.</b> ${cannot()}`,'good')};
+$('#eShow').onclick=()=>{const g=eg(),f=hunt(g,u.goal);if(!f)return say('#eSay',`<b>There isn’t one.</b> ${cannot()}`);u.r='';$('#eRoute').textContent=arrow(f);say('#eSay',`<h3>${goalName[u.goal]}</h3><p>Watch the numbers.</p>`);play('#eGraph',g,f,u.deg?{by:Object.fromEntries(Object.keys(g.v).map(n=>[n,degree(g,n)]))}:{},()=>{u.r=f;eDraw()})};
+const ring={A:[70,65],B:[200,45],C:[330,70],D:[335,225],E:[200,255],F:[65,230],G:[200,150]},ringE='AB BC CD DE EF FA GA GB GC GD GE GF'.split(' ');
+function eQuiz(){const kind=u.q?.kind==='name'?'join':'name',want=kind==='join'?2:pick([0,2,4].filter(x=>x!==u.lastWant));let g;for(let i=0;i<50000;i++){g=G(ring,shuffle(ringE).slice(0,rnd(8,10)));if(pieces(g)===1&&Object.keys(g.v).every(n=>degree(g,n)>1)&&odds(g).length===want&&(kind==='name'||between(g,...odds(g))<0))break}if(kind==='name')u.lastWant=want;u.deg=false;u.q={g,kind,look:{},tap:[],tried:false,done:false};say('#eSay','');
+ $('#eAsk').textContent=kind==='name'?'What does this graph have?':'Tap the two vertices to join with one new edge, so the graph has an Eulerian circuit.';
+ $('#eChoices').innerHTML=kind==='name'?[['ec','An Eulerian circuit'],['et','An Eulerian trail, but no circuit'],['no','Neither']].map(([k,l])=>`<button data-c="${k}">${l}</button>`).join(''):'';$$('#eChoices button').forEach(b=>b.onclick=()=>{const o=odds(g).length,ans=o===0?'ec':o===2?'et':'no';eMark(b.dataset.c===ans,(o?`There are ${o} odd vertices: ${list(odds(g))}.`:'Every vertex is even.')+(o===2?' A trail starts at one and ends at the other.':o?' That’s more than two.':''),'Count the edges at each vertex. How many are odd? Press Show degrees to check.')});eRender()}
+function eMark(ok,yes,no){const q=u.q;if(q.done)return;if(!q.tried){u.total++;if(ok)u.right++}q.tried=true;$('#eScore').textContent=`${u.right} of ${u.total} right first go`;if(ok){q.done=true;u.deg=true;say('#eSay','<b>Yes.</b> '+yes,'good');eRender()}else say('#eSay','<b>Not quite.</b> '+no,'bad')}
+function eJoin(n){const q=u.q;if(q.done)return;q.tap=q.tap.includes(n)?q.tap.filter(x=>x!==n):[...q.tap.slice(-1),n];q.look={v:mark(q.tap)};if(q.tap.length===2){const o=odds(q.g),[a,b]=q.tap,ok=o.includes(a)&&o.includes(b),[x,y]=q.g.v[a],[z,w]=q.g.v[b];if(ok)q.look={v:mark(q.tap),under:`<path class="pen" d="M${x} ${y}Q${(x+z)/2+(w-y)*.18} ${(y+w)/2-(z-x)*.18} ${z} ${w}"/><path class="ln dash" d="M${x} ${y}Q${(x+z)/2+(w-y)*.18} ${(y+w)/2-(z-x)*.18} ${z} ${w}"/>`};eMark(ok,`${a} and ${b} were the only odd vertices. A new edge adds 1 to each, so now every vertex is even.`,`Joining ${a} and ${b} would leave some vertices odd. Which two are odd now?`);if(!ok)q.tap=[]}eDraw()}
+$$('#eMode button').forEach(b=>b.onclick=()=>{playing++;u.mode=b.dataset.m;u.deg=false;u.r='';if(u.mode==='quiz'){u.q=null;eQuiz()}else eRender()});$('#eNext').onclick=eQuiz;
+
+/* ---------- 4. shortest path ---------- */
+const themes=[['walking tracks between campsites, in kilometres','km',i=>`The track between ${i} is closed.`,(c,z)=>`A walker has to stop at ${c} on the way from A to ${z}.`],['driving times between towns, in minutes','minutes',i=>`The road between ${i} is closed.`,(c,z)=>`A driver has to stop at ${c} on the way from A to ${z}.`],['cables between buildings, in metres','m',i=>`The cable between ${i} is broken.`,(c,z)=>`A signal from A to ${z} has to go through ${c}.`]];
+// A network with one clear shortest path from A to the far end that uses at least 3 edges.
+function newNet(){for(;;){const k=pick([1,2]),g=net(k,spots['e'+k].map(()=>rnd(2,15))),V=Object.keys(g.v),z=V.at(-1),ps=allPaths(g,'A',z).map(r=>[lengthOf(g,r),r]).sort((a,b)=>a[0]-b[0]);if(ps[0][0]<ps[1][0]&&ps[0][1].length>=4)return g}}
+let p={mode:'find',g:demo,from:'A',to:'G',r:'',k:0,right:0,total:0};
+const fillEnds=()=>{const V=Object.keys(p.g.v);for(const [id,x] of [['#pFrom',p.from],['#pTo',p.to]])$(id).innerHTML=V.map(n=>`<option${n===x?' selected':''}>${n}</option>`).join('')};
+function pRender(){const m=p.mode;$$('#pMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#pBtns').hidden=m==='dij';$('#pCheck').hidden=$('#pShow').hidden=m!=='find';$('#pRoute').hidden=m==='dij';$('#pSteps').hidden=$('#pTable').hidden=m!=='dij';$('#pEnds').hidden=$('#pAsk').hidden=false;$('#pEnds').hidden=m==='quiz';$('#pAsk').hidden=m!=='quiz';$('#pAns').hidden=$('#pMore').hidden=m!=='quiz';if(m!=='quiz')fillEnds();pDraw()}
+function pDraw(){const g=p.g,o={vc:{[p.from]:'t',[p.to]:'b'}};if(p.mode==='dij')return pStep();if(p.q?.shut>=0&&p.mode==='quiz')o.ec={[p.q.shut]:'dim dash'};const L=p.r?routeLook(g,p.r,false):{};draw('#pGraph',g,{...o,...L,nums:{},tapV:pTap});$('#pUndo').disabled=$('#pClear').disabled=!p.r;
+ $('#pRoute').textContent=p.r?arrow(p.r)+(p.mode==='find'&&p.r.length>1?`   (${sumText(g,p.r)})`:''):`Tap ${p.from} to start your route.`}
+function pTap(n){const g=p.g;if(!p.r){if(n!==p.from)return say('#pSay',`Start at <b>${p.from}</b>.`,'bad');p.r=n;say('#pSay','');return pDraw()}const i=between(g,p.r.at(-1),n);if(i<0||n===p.r.at(-1))return n===p.r.at(-1)?null:say('#pSay',`<b>${p.r.at(-1)} isn’t joined to ${n}.</b>`,'bad');if(p.mode==='quiz'&&i===p.q.shut)return say('#pSay','You can’t use that one.','bad');if(p.r.length>12)return;p.r+=n;say('#pSay','');pDraw()}
+$('#pUndo').onclick=()=>{p.r=p.r.slice(0,-1);pDraw()};$('#pClear').onclick=()=>{p.r='';pDraw()};
+$('#pCheck').onclick=()=>{const {g,from,to,r}=p,best=dijkstra(g,from).dist[to];if(r.at(-1)!==to||r.length<2)return say('#pSay',`Make a route that ends at <b>${to}</b> first.`,'bad');const mine=lengthOf(g,r);mine===best?say('#pSay',`<b>Yes, ${best} is the shortest.</b> ${sumText(g,r)}.`,'good'):say('#pSay',`<b>Yours is ${mine}.</b> There’s one that is ${mine-best} shorter.`,'bad')};
+$('#pShow').onclick=()=>{p.r=dijkstra(p.g,p.from).to(p.to);pDraw();say('#pSay',`<h3>${arrow(p.r)}</h3><p>${sumText(p.g,p.r)}. To be sure it’s the shortest without checking every route, use Dijkstra’s algorithm.</p>`)};
+const ends2=who=>()=>{p[who]=$(who==='from'?'#pFrom':'#pTo').value;if(p.from===p.to){const V=Object.keys(p.g.v),x=who==='from'?'to':'from';p[x]=V.find(n=>n!==p[who]&&n===(who==='from'?V.at(-1):V[0]))||V.find(n=>n!==p[who])}p.r='';p.k=0;say('#pSay','');pRender()};$('#pFrom').onchange=ends2('from');$('#pTo').onchange=ends2('to');
+$('#pNew').onclick=()=>{p.g=newNet();p.from='A';p.to=Object.keys(p.g.v).at(-1);p.r='';p.k=0;say('#pSay','');pRender()};
+function pStep(){const {g,from,to}=p,d=dijkstra(g,from),V=Object.keys(g.v).filter(n=>n!==from),last=d.steps.length-1,K=Math.min(p.k,last),end=p.k>=last,s=d.steps[Math.min(K,last)],boxed=n=>s.fixed.includes(n)||s.next===n;
+ const o={vc:{},v:{},by:{},e:{}};Object.keys(g.v).forEach(n=>{if(s.dist[n]!==undefined)o.by[n]=s.dist[n];if(s.fixed.includes(n))o.vc[n]='t'});if(end){const r=d.to(to);Object.assign(o,{e:routeLook(g,r,false).e,v:mark(r)})}else{o.v[s.at]='y';s.look.forEach(l=>o.e[between(g,s.at,l.n)]='y')}draw('#pGraph',g,o);
+ $('#pPrev').disabled=p.k===0;$('#pNext').disabled=$('#pAll').disabled=end;
+ const rows=d.steps.slice(0,end?last:K+1);
+ $('#pTable').innerHTML=`<table><thead><tr><th></th>${V.map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map((q,i)=>`<tr><th>${q.at}</th>${V.map(n=>{const x=q.dist[n],was=i?d.steps[i-1].dist[n]:undefined;return`<td class="${q.fixed.includes(n)||q.next===n?'box':''} ${x!==undefined&&x!==was?'new':''}">${x===undefined?'×':x}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+ if(end){const r=d.to(to),back=[...r].reverse();return say('#pSay',`<h3>${from} to ${to}: ${d.dist[to]}</h3><p>Every vertex now has its shortest distance from ${from}. To read the route, work backwards: ${back.slice(0,-1).map((n,i)=>`${n} got its number from ${back[i+1]}`).join(', ')}.</p><p class="route">${arrow(r)}</p>`,'good')}
+ const intro=K?`You’re at ${s.at}, which is ${s.dist[s.at]} from ${from}.`:`Start at ${from}. Write the distance to each vertex joined to it. Put × for the ones you can’t reach yet.`;
+ const moves=K?s.look.map(l=>`${l.n}: ${s.dist[s.at]} + ${l.w} = ${l.now}`+(l.was===undefined?'':l.now<l.was?`, better than ${l.was}, so change it`:`, not better than ${l.was}, so leave it`)).map(x=>`<li>${x}.</li>`).join(''):'';
+ say('#pSay',`<p>${intro}</p>${moves?`<ul class="checks">${moves}</ul>`:K?'<p>It leads to nothing new.</p>':''}<p>The smallest number without a box is <b>${s.dist[s.next]}</b> at <b>${s.next}</b>. Box it, and go to ${s.next} next.</p>`)}
+$('#pPrev').onclick=()=>{const n=dijkstra(p.g,p.from).steps.length-1;p.k=Math.max(0,Math.min(p.k,n)-1);pStep()};$('#pNext').onclick=()=>{p.k++;pStep()};$('#pAll').onclick=()=>{p.k=99;pStep()};
+function pQuiz(){for(;;){const g=newNet(),V=Object.keys(g.v),z=V.at(-1),[about,unit,closed,via]=pick(themes),d=dijkstra(g,'A'),r=d.to(z),base=d.dist[z],kind=pick(['length','shut','via','letters'].filter(k=>k!==p.q?.kind)),q={kind,unit,shut:-1,about};
+  if(kind==='length')Object.assign(q,{ask:`What is the length of the shortest path from A to ${z}?`,ans:base,way:r});
+  if(kind==='letters')Object.assign(q,{ask:`What is the shortest path from A to ${z}? Type its vertices in order.`,ans:r,way:r});
+  if(kind==='shut'){const k=rnd(1,r.length-1),i=between(g,r[k-1],r[k]),e=dijkstra(g,'A',i);if(!(e.dist[z]>base))continue;Object.assign(q,{shut:i,ask:closed(g.e[i].a+' and '+g.e[i].b)+` What is the length of the shortest path from A to ${z} now?`,ans:e.dist[z],way:e.to(z),trap:base})}
+  if(kind==='via'){const c=pick(V.filter(n=>!r.includes(n))),a=d.to(c),b=dijkstra(g,c).to(z);if(!c||[...b].slice(1).some(x=>a.includes(x)))continue;Object.assign(q,{via:c,ask:via(c,z)+' What is the length of the shortest route?',ans:lengthOf(g,a+b.slice(1)),way:a+b.slice(1),trap:base})}
+  Object.assign(p,{g,from:'A',to:z,r:'',q,done:false,tried:false});break}
+ $('#pAsk').innerHTML=`<span style="font-weight:400;font-size:16px;display:block">The network shows ${p.q.about}.</span>${p.q.ask}`;$('#pLab').textContent=p.q.kind==='letters'?'Path':`Length (${p.q.unit})`;const i=$('#pIn');i.value='';i.inputMode=p.q.kind==='letters'?'text':'numeric';say('#pSay','');pRender()}
+function pMark(){const q=p.q,raw=$('#pIn').value.toUpperCase();if(p.done)return;const val=q.kind==='letters'?raw.replace(/[^A-H]/g,''):raw.trim()===''?'':Number(raw.replace(/[^0-9.\-]/g,''));if(val===''||Number.isNaN(val))return say('#pSay','Type an answer first.','bad');
+ const ok=val===q.ans;if(!p.tried){p.total++;if(ok)p.right++}p.tried=true;$('#pScore').textContent=`${p.right} of ${p.total} right first go`;
+ if(ok){p.done=true;p.r=q.way;pDraw();return say('#pSay',`<b>Yes.</b> ${arrow(q.way)}. ${sumText(p.g,q.way)} ${q.unit}.`,'good')}
+ let why='Check each route again. Fewer edges doesn’t always mean shorter.';
+ if(q.kind==='letters'){let real=val.length>1&&val[0]==='A'&&val.at(-1)===p.to;for(let i=1;i<val.length&&real;i++)if(between(p.g,val[i-1],val[i])<0)real=false;why=real?`That route is ${lengthOf(p.g,val)} ${q.unit}. There’s a shorter one.`:`That isn’t a route from A to ${p.to} on this network.`}
+ else if(val===q.trap)why=q.kind==='shut'?`That’s the shortest path if you could use ${ends(p.g.e[q.shut])}.`:`That’s the shortest path, but it doesn’t go through ${q.via}.`;
+ else{const m=allPaths(p.g,'A',p.to,q.shut).find(r=>lengthOf(p.g,r)===val&&(!q.via||r.includes(q.via)));if(m)why=`${arrow(m)} is ${val} ${q.unit}. There’s a shorter one.`}
+ say('#pSay','<b>Not yet.</b> '+why+' <button id="pTell" style="margin-top:8px;display:block">Show the answer</button>','bad');$('#pTell').onclick=()=>{p.done=true;p.r=q.way;pDraw();say('#pSay',`<b>${arrow(q.way)}</b><p>${sumText(p.g,q.way)} ${q.unit}.</p>`)}}
+$('#pGo').onclick=pMark;$('#pIn').onkeydown=e=>{if(e.key==='Enter')pMark()};$('#pAgain').onclick=pQuiz;
+$$('#pMode button').forEach(b=>b.onclick=()=>{p.mode=b.dataset.m;p.r='';p.k=0;p.q=null;say('#pSay','');p.mode==='quiz'?pQuiz():pRender()});
+
+/* ---------- 5. spanning trees ---------- */
+let m={mode:'own',g:demo,on:[],k:0,from:'A'};
+const total=(g,a)=>a.reduce((s,i)=>s+g.e[i].w,0),plus=(g,a)=>a.map(i=>g.e[i].w).join(' + ')+(a.length>1?' = '+total(g,a):'');
+// The edges that make a cycle, if the chosen edges have one.
+function loopIn(g,on){for(const i of on){const {a,b}=g.e[i],rest=on.filter(x=>x!==i),from={[a]:-1},todo=[a];while(todo.length){const x=todo.shift();for(const j of rest){const e=g.e[j],n=e.a===x?e.b:e.b===x?e.a:null;if(n&&!(n in from)){from[n]=[x,j];todo.push(n)}}}if(b in from){const out=[i];let x=b;while(x!==a){out.push(from[x][1]);x=from[x][0]}return out}}return null}
+function mRender(){$$('#mMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m.mode));$('#mClear').hidden=$('#mShow').hidden=m.mode==='prim';$('#mSteps').hidden=m.mode==='own';$('#mFrom').innerHTML=Object.keys(m.g.v).map(n=>`<option${n===m.from?' selected':''}>${n}</option>`).join('');m.mode==='own'?mOwn():mPrim()}
+function mOwn(){const {g,on}=m,V=Object.keys(g.v),bad=loopIn(g,on),touch=new Set(on.flatMap(i=>[g.e[i].a,g.e[i].b])),e=mark(on);(bad||[]).forEach(i=>e[i]='o');draw('#mGraph',g,{e,v:mark(touch),tapE:i=>{m.on=m.on.includes(i)?m.on.filter(x=>x!==i):[...m.on,i];mOwn()}});$('#mClear').disabled=!on.length;
+ const best=total(g,prim(g,'A').map(s=>s.i)),sum=on.length?`<p>Total: ${plus(g,on)}</p>`:'';
+ if(bad)return say('#mSay',`<h3>That makes a cycle</h3><p>A tree has no cycles. Tap one of the orange edges to take it out.</p>`,'bad');
+ if(on.length===V.length-1)return total(g,on)===best?say('#mSay',`<h3>Minimum spanning tree</h3>${sum}<p>${V.length} vertices joined by ${on.length} edges. No spanning tree has a smaller total.</p>`,'good'):say('#mSay',`<h3>A spanning tree</h3>${sum}<p>It joins every vertex with no cycles. But it’s ${total(g,on)-best} more than the minimum, so swap an edge for a lighter one.</p>`);
+ say('#mSay',`<h3>${on.length} of ${V.length-1} edges</h3>${sum}<p>${on.length?`${touch.size} of ${V.length} vertices joined.`:`Tap edges to join all ${V.length} vertices. You need ${V.length-1} edges, one less than the number of vertices.`}</p>`)}
+function mPrim(){const {g}=m,st=prim(g,m.from),k=Math.min(m.k,st.length*2),done=k===st.length*2,had=st.slice(0,Math.floor(k/2)).map(s=>s.i),now=st[Math.floor(k/2)],looking=k%2===1,inn=now?now.had:Object.keys(g.v);const e=mark(had,'t'),v=mark(inn,'t');if(looking)now.choices.forEach(i=>e[i]='y');
+ draw('#mGraph',g,{e,v});$('#mPrev').disabled=!k;$('#mNext').disabled=done;
+ if(done)return say('#mSay',`<h3>Minimum spanning tree</h3><p>Total: ${plus(g,had)}</p><p>Every vertex is joined. Start somewhere else and you’ll still get ${total(g,had)}.</p>`,'good');
+ if(looking){const w=g.e[now.i].w;return say('#mSay',`<p>The yellow edges join the tree to a new vertex. The smallest is <b>${ends(g.e[now.i])}</b>, which is <b>${w}</b>, so choose it.</p><p class="soft">Compare: ${now.choices.map(i=>g.e[i].w).join(', ')}.</p>`)}
+ say('#mSay',k?`<p>${st[k/2-1].n} is now in the tree. Total so far: ${plus(g,had)}.</p><p>Next, look at every edge that joins the tree to a new vertex.</p>`:`<h3>Prim’s algorithm</h3><p>Start at any vertex. Keep choosing the smallest edge that joins the tree to a new vertex, until every vertex is in.</p>`)}
+$$('#mMode button').forEach(b=>b.onclick=()=>{m.mode=b.dataset.m;m.k=0;mRender()});$('#mClear').onclick=()=>{m.on=[];mOwn()};$('#mShow').onclick=()=>{m.on=prim(m.g,'A').map(s=>s.i);mOwn()};$('#mNew').onclick=()=>{m.g=newNet();m.on=[];m.k=0;m.from='A';mRender()};$('#mFrom').onchange=()=>{m.from=$('#mFrom').value;m.k=0;mRender()};$('#mPrev').onclick=()=>{m.k--;mRender()};$('#mNext').onclick=()=>{m.k++;mRender()};
+
+/* ---------- 6. flow and cuts ---------- */
+const lineAt=(c,y)=>c.a+(c.b-c.a)*(y-14)/272;
+function cutOf(g,c){const left=Object.keys(g.v).filter(n=>g.v[n][0]<lineAt(c,g.v[n][1])),near=Object.keys(g.v).filter(n=>{const l=Math.hypot(c.b-c.a,272);return Math.abs((g.v[n][0]-lineAt(c,g.v[n][1]))*272/l)<17}),on=[],back=[];g.e.forEach((e,i)=>{const p=left.includes(e.a),q=left.includes(e.b);if(p&&!q)on.push(i);if(!p&&q)back.push(i)});return{left,near,on,back,cap:total(g,on),ok:left.includes('S')&&!left.includes('T')}}
+function minCut(g){let best=null;const mid=Object.keys(g.v).filter(n=>n!=='S'&&n!=='T');let count=0;for(let k=0;k<2**mid.length;k++){const L=['S',...mid.filter((_,i)=>k>>i&1)],cap=g.e.reduce((s,e)=>s+(L.includes(e.a)&&!L.includes(e.b)?e.w:0),0);if(best===null||cap<best)best=cap,count=1;else if(cap===best)count++}
+ let line=null;for(let a=60;a<=350&&!line;a+=5)for(let b=60;b<=350;b+=5){const c=cutOf(g,{a,b});if(c.ok&&!c.near.length&&c.cap===best){line={a,b};break}}return{cap:best,line,count}}
+function newFlow(){for(;;){const g=flowNet(Array.from({length:9},()=>rnd(2,14))),b=minCut(g);if(b.line&&b.count===1){const k=cutOf(g,b.line);if(k.left.length>1&&k.left.length<5||Math.random()<.2)return g}}}
+let c={g:demoFlow,a:112,b:112};
+function cRender(){const g=c.g,k=cutOf(g,c),good=k.ok&&!k.near.length,e=good?mark(k.on):{};
+ const side=`<path d="M0 0L${lineAt(c,0)} 0L${lineAt(c,300)} 300L0 300z" fill="#e3f3f0"/>`;
+ draw('#cGraph',g,{e,ec:good?mark(k.back,'dim dash'):{},vc:{S:'t',T:'b'},under:side,mid:`<path class="cut" d="M${c.a} 14L${c.b} 286"/>`,label:'Flow network with a cut you can move'});
+ for(const id of ['a','b']){const h=$(`#cTop [data-h=${id}]`);h.setAttribute('aria-valuenow',Math.round(c[id]));h.style.left=c[id]/4+'%'}
+ $('#cVerdict').innerHTML='';$('#cCheck').disabled=!good;
+ if(!k.ok)return say('#cSay','<h3>Not a cut</h3><p>The line has to separate S from T, with S on the left and T on the right.</p>','bad');
+ if(k.near.length)return say('#cSay',`<h3>Move it off ${list(k.near)}</h3><p>A cut crosses edges. It can’t go through a vertex.</p>`,'bad');
+ const nm=i=>`${g.e[i].a} to ${g.e[i].b}`;
+ say('#cSay',`<h3>Capacity of this cut: ${k.cap}</h3><p>${plus(g,k.on)}</p><p class="soft">Counted: ${list(k.on.map(nm))}.</p>`+(k.back.length?`<p>${list(k.back.map(nm))} ${k.back.length>1?'go':'goes'} from the sink side back to the source side, so ${k.back.length>1?'they aren’t':'it isn’t'} counted.</p>`:''))}
+$$('#cTop .handle').forEach(h=>{const id=h.dataset.h,set=x=>{c[id]=Math.max(10,Math.min(390,x));cRender()};let from=null;
+ h.onpointerdown=ev=>{h.setPointerCapture(ev.pointerId);from=[ev.clientX,c[id],400/$('#cTop').getBoundingClientRect().width]};h.onpointermove=ev=>{if(from)set(from[1]+(ev.clientX-from[0])*from[2])};h.onpointerup=h.onpointercancel=()=>{from=null};
+ h.onkeydown=ev=>{const d={ArrowLeft:-10,ArrowDown:-10,ArrowRight:10,ArrowUp:10}[ev.key];if(d){ev.preventDefault();set(c[id]+d)}}});
+$('#cCheck').onclick=()=>{const k=cutOf(c.g,c),b=minCut(c.g);k.cap===b.cap?say('#cVerdict',`<b>Yes.</b> No cut is smaller, so the maximum flow from S to T is ${b.cap}.`,'good'):say('#cVerdict',`<b>Not the minimum.</b> There’s a cut that is ${k.cap-b.cap} smaller.`,'bad')};
+$('#cShow').onclick=()=>{const b=minCut(c.g);Object.assign(c,b.line);cRender();say('#cVerdict',`<b>Minimum cut: ${b.cap}.</b> So the maximum flow from S to T is ${b.cap}.`,'good')};
+$('#cNew').onclick=()=>{c.g=newFlow();c.a=c.b=112;cRender()};
+
+/* ---------- sections ---------- */
+const open={words:()=>{showWord('');findNext()},walks:tRender,eulerian:eRender,shortest:pRender,trees:mRender,flow:cRender},opened=new Set;
+function section(){const id=open[location.hash.slice(1)]?location.hash.slice(1):'words';playing++;for(const k in open)$('#s-'+k).hidden=k!==id;$$('.tabs a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(!opened.has(id)){opened.add(id);open[id]()}}
+addEventListener('hashchange',()=>{section();scrollTo(0,0)});section();
+</script><script src="../registry.js?v=5"></script><script src="../site.js?v=5"></script></body></html>
