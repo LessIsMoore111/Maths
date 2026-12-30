@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flag, map and capital quiz</title>
+<meta name="claude:search" content="A world geography quiz game covering every continent. Modes: pick the flag from 4, 6 or 8 options, name a country from its silhouette, tap countries on a blank zoomable map, choose capitals, name a country's neighbours at easy, medium or hard, find every country on a continent, and type them all against the clock. Every country has a profile with facts and a memory trick. Styled like a bright atlas in ocean blue, sand and coral.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#1d64c8,#0b2340);--sea2:light-dark(#4f8fe6,#123459);--land:light-dark(#f4d98c,#d8bb6c);--land2:light-dark(#e7e1d3,#3a4658);--ink:light-dark(#10213a,#eef3fb);--card:light-dark(#ffffff,#16263d);--line:light-dark(#d9dee7,#2b3d57);--coral:#ff5a3c;--ok:#13a05c;--bad:#e5333a;--late:#f29a1f;--mute:light-dark(#5b6b82,#a6b4c8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:920px;margin:0 auto;padding:16px}
+.small{font-size:13px;color:var(--mute)}
+.next{min-height:48px;padding:0 22px;border-radius:12px;background:var(--coral);color:#fff;font-weight:800}
+.btn2{min-height:48px;padding:0 18px;border-radius:12px;background:var(--land2);font-weight:700}
+.txt{min-height:48px;font:inherit;font-size:17px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.txt:focus{outline:none;border-color:var(--coral)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--land2);font-size:14px;text-align:left}
+.chip img{width:32px;height:24px;border-radius:3px;box-shadow:0 0 0 1px #0002}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#load{color:#fff;text-align:center;padding:30vh 16px}
+#load .bar{height:8px;max-width:280px;margin:14px auto;background:#ffffff33;border-radius:9px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--land)}
+</style>
+<div id="load"><h2>Unrolling the atlas…</h2><div class="bar"><i id="lbar"></i></div><div id="ltxt">0 KB</div></div>
+
+<style>
+#home{display:none}
+.hero{color:#fff;padding:20px 0 8px}
+.hero h1{font-size:clamp(34px,7vw,52px)}
+.hero p{margin:8px 0 0;opacity:.9;max-width:62ch}
+.regions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.reg{min-height:44px;padding:8px 14px;border-radius:99px;background:#ffffff22;color:#fff;font-weight:700;border:2px solid #ffffff55}
+.reg[aria-pressed=true]{background:var(--land);color:#10213a;border-color:var(--land)}
+.reg.x{border-style:dashed}
+.look{display:flex;gap:8px;margin-bottom:16px}
+.look .txt{flex:1;border-color:transparent}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.mode{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 0 #0002}
+.mode .go{text-align:left;display:flex;flex-direction:column;gap:6px}
+.mode b{font-size:22px;font-weight:800}
+.mode .art{height:88px;border-radius:12px;background:var(--sea2);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;overflow:hidden;color:#fff}
+.lv{display:flex;gap:6px;flex-wrap:wrap}
+.lv button{min-height:36px;padding:2px 12px;border-radius:99px;font-size:13px;font-weight:700;background:var(--land2);color:var(--mute)}
+.lv button.on{background:var(--coral);color:#fff}
+.meter{height:8px;background:var(--land2);border-radius:9px;overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--ok)}
+.panel{background:var(--card);border-radius:18px;padding:16px;margin-top:14px}
+.panel h2{font-size:22px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.reset{margin-top:10px;font-size:13px;text-decoration:underline;color:var(--mute);min-height:44px}
+</style>
+<section id="home" class="wrap">
+  <div class="hero">
+    <h1>Flags, maps &amp; capitals</h1>
+    <p>Pick where to play, then choose a game. Countries you miss come back until they stick, and you can tap any country for its full story.</p>
+  </div>
+  <div class="regions" id="regions"></div>
+  <form class="look" id="look"><input class="txt" id="lookin" list="lookdl" placeholder="Look up any country…" aria-label="Look up a country" autocomplete="off"><datalist id="lookdl"></datalist><button class="next">Open</button></form>
+  <div class="modes" id="modes"></div>
+  <div class="panel" id="minepanel"></div>
+  <div class="panel"><h2>Your tricky ones</h2><div class="chips" id="tricky"></div>
+    <button class="reset" id="reset">Reset all progress</button></div>
+</section>
+
+<style>
+#game{display:none}
+.top{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700}
+.top .back{min-width:44px;min-height:44px;border-radius:12px;background:#ffffff22;font-size:20px}
+.top .info{flex:1}
+.top .info small{display:block;font-weight:400;opacity:.85;font-size:13px}
+.pips{display:flex;gap:4px}
+.pips i{width:10px;height:10px;border-radius:50%;background:#ffffff40}
+.pips i.ok{background:#4ce08f}.pips i.bad{background:var(--coral)}.pips i.now{background:#fff}
+.q{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
+.prompt{font-size:clamp(22px,4.5vw,32px);font-weight:800;line-height:1.1;margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prompt .pf{width:64px;height:48px;border-radius:5px;box-shadow:0 0 0 1px #0002}
+.prompt em{font-style:normal;color:var(--coral)}
+.flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.flags.n6{grid-template-columns:repeat(3,minmax(0,1fr))}.flags.n8{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.flags.n6,.flags.n8{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fopt{position:relative;border-radius:10px;padding:0;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.fopt img{display:block;width:100%;aspect-ratio:4/3}
+.fopt .nm{position:absolute;inset:auto 0 0;padding:4px 6px;font-size:13px;font-weight:700;background:#000b;color:#fff;display:none}
+.done .fopt .nm{display:block}
+.fopt.ok{box-shadow:0 0 0 5px var(--ok)}.fopt.bad{box-shadow:0 0 0 5px var(--bad)}
+.done .fopt:not(.ok):not(.bad){opacity:.75}
+.silbox{display:grid;place-items:center;background:var(--sea2);border-radius:14px;padding:14px;margin-bottom:12px}
+.silbox svg{width:min(260px,62vw);height:auto}
+.silbox path{fill:var(--land);stroke:#10213a55;stroke-width:1}
+.copts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.copts{grid-template-columns:minmax(0,1fr)}}
+.copt{min-height:56px;border-radius:12px;padding:10px 14px;background:var(--land2);font-weight:700;text-align:left;font-size:17px}
+.copt.sel{background:var(--sea2);color:#fff}
+.copt.ok{background:var(--ok);color:#fff}.copt.bad{background:var(--bad);color:#fff}.copt.miss{box-shadow:inset 0 0 0 3px var(--ok)}
+.fb{min-height:52px;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fb p{margin:0;flex:1 1 220px}
+.fb .good{color:var(--ok);font-weight:800}.fb .miss{color:var(--bad);font-weight:800}
+.tip{flex:1 1 100%;padding:12px 14px;border-radius:12px;background:var(--land2);font-size:15px;line-height:1.45}
+.tip b{display:block;font-size:13px;color:var(--coral);margin-bottom:2px}
+.more{font-size:14px;text-decoration:underline;color:var(--mute);min-height:44px}
+.bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bar2 .txt{flex:1 1 200px}
+.stat{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.stat b{font-size:30px;font-weight:800;line-height:1}.stat span{color:var(--mute)}
+.named{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.named button{padding:4px 10px;border-radius:99px;background:var(--land2);font-size:14px;min-height:32px}
+.named .mx{background:var(--bad);color:#fff}.named .nw{background:var(--ok);color:#fff}
+.toast{min-height:22px;font-weight:700;color:var(--bad)}
+</style>
+<style>
+.mapbox{position:relative;width:100%;aspect-ratio:1/var(--r);max-height:calc(100dvh - 170px);min-height:260px;border-radius:14px;overflow:hidden;background:var(--sea2)}
+#map{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:600px){#game.wrap{padding:8px}#game .q{padding:12px}.q .mapbox{width:auto;margin-inline:-12px;border-radius:0}}
+@media(orientation:landscape) and (max-height:600px){
+ #game.wrap{max-width:none;padding:8px}#game .top small{display:none}#game .top{min-height:0}
+ .q.hasmap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:14px;align-items:start;padding:10px}
+ .q.hasmap>*{grid-column:1}.q.hasmap .prompt{font-size:22px}
+ .q.hasmap>.mapbox{grid-column:2;grid-row:1/span 30;aspect-ratio:auto;height:calc(100dvh - 84px);max-height:none;margin:0;border-radius:12px;width:100%}}
+.mapbox.full{position:fixed;inset:0;z-index:8;width:100%!important;height:100dvh!important;max-height:none!important;aspect-ratio:auto;margin:0!important;border-radius:0}
+.fbar{display:none;position:absolute;left:8px;right:62px;top:8px;padding:8px 12px;border-radius:12px;background:var(--card);box-shadow:0 2px 8px #0004;font-weight:700;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}
+.full .fbar{display:flex}.fbar em{font-style:normal;color:var(--coral)}.fbar .next{min-height:40px;padding:0 16px}.fbar .txt{min-height:40px;flex:1 1 140px}
+.fbar .tb{color:var(--bad);font-weight:500}
+.mp path{stroke:var(--sea);stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mp .ctx{fill:var(--land2);opacity:.75}
+.mp .tg{fill:var(--land)}
+.mp .tg.ok{fill:var(--ok)}.mp .tg.late{fill:var(--late)}.mp .tg.bad,.mp .ctx.bad{fill:var(--bad);opacity:1}
+.mp .tg.me{fill:var(--coral)}.mp .tg.nb,.mp .ctx.nb{fill:#ffd2c7;opacity:1}
+.mp circle{fill:#ff5a3c22;stroke:var(--coral);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-dasharray:3 2}
+.mp circle.ok{fill:#13a05c88;stroke:var(--ok)}.mp circle.late{fill:#f29a1f88;stroke:var(--late)}.mp circle.bad{fill:#e5333a88;stroke:var(--bad)}.mp circle.me{fill:var(--coral)}
+.mp .hl{fill:var(--coral);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.mp text{font-weight:800;fill:#fff;paint-order:stroke;stroke:#10213a;text-anchor:middle;pointer-events:none}
+.mp text.nl{display:none}.mp.zoomed text.nl,.mp text.nl.latest{display:block}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;background:var(--card);font-size:22px;font-weight:800;box-shadow:0 2px 6px #0003}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+<section id="game" class="wrap">
+  <div class="top"><button class="back" id="back" aria-label="Back to menu">←</button>
+    <div class="info"><span id="gtitle"></span><small id="gsub"></small></div>
+    <div class="pips" id="pips"></div></div>
+  <div class="q" id="q"></div>
+</section>
+
+<style>
+#end{display:none}
+.endcard{background:var(--card);border-radius:18px;padding:20px;margin-top:12px}
+.big{font-size:64px;font-weight:800;line-height:1;color:var(--coral)}
+.unlock{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:99px;background:var(--ok);color:#fff;font-weight:700}
+.misses{display:grid;gap:8px;margin:16px 0}
+.mrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start;padding:8px;border-radius:12px;background:var(--land2);text-align:left;width:100%}
+.mrow img{width:56px;height:42px;border-radius:4px;box-shadow:0 0 0 1px #0002}
+.mrow small{display:block;color:var(--mute)}.mrow .mh{color:var(--ink);font-size:14px;margin-top:3px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section id="end" class="wrap"><div class="endcard" id="endcard"></div></section>
+
+<style>
+#prof{position:fixed;inset:0;background:#0009;display:none;z-index:20;overflow-y:auto;padding:16px}
+#prof .sheet{max-width:720px;margin:0 auto;background:var(--card);border-radius:20px;padding:18px;position:relative}
+#prof .x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:12px;background:var(--land2);font-size:20px}
+.ph{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;padding-right:44px}
+.ph img{width:120px;border-radius:6px;box-shadow:0 0 0 1px #0002}
+.ph h2{font-size:clamp(26px,6vw,38px)}
+.ph p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin:14px 0}
+.facts div{background:var(--land2);border-radius:12px;padding:8px 12px}
+.facts small{display:block;color:var(--mute);font-size:13px}
+.facts b{font-size:17px}
+.locs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:stretch}
+@media(max-width:520px){.locs{grid-template-columns:minmax(0,1fr)}}
+.locs .loc{border-radius:12px;overflow:hidden;background:var(--sea2);min-height:160px}
+.locs .loc svg{display:block;width:100%;height:100%}
+.locs .sl{border-radius:12px;background:var(--sea2);display:grid;place-items:center;padding:8px}
+.locs .sl svg{width:100%;max-width:200px;height:auto}.locs .sl path{fill:var(--land)}
+.recs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.recs span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--land2)}
+.recs span.s3{background:var(--ok);color:#fff}.recs span.s0{background:var(--bad);color:#fff}
+</style>
+<div id="prof" role="dialog" aria-modal="true" aria-label="Country profile"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const REGS = [["af", "Africa"], ["as", "Asia"], ["eu", "Europe"], ["na", "N. America"], ["ca", "Caribbean"], ["sa", "S. America"], ["oc", "Oceania"], ["world", "Whole world"], ["kids", "Kids"], ["mine", "My list"]];
+const SOLO = ["world", "kids", "mine"];
+const RN = Object.fromEntries(REGS);
+const CT = { af: "Africa", as: "Asia", eu: "Europe", na: "North America", sa: "South America", oc: "Oceania" };
+const MODES = {
+  flag: { name: "Flags", lv: ["4 options", "6 options", "8 options"], n: [4, 6, 8], blurb: "Find the flag for each country" },
+  sil: { name: "Silhouettes", lv: ["4 options", "6 options", "8 options"], n: [4, 6, 8], blurb: "Name the country from its outline" },
+  map: { name: "Blank map", blurb: "Tap the country on an unlabelled map" },
+  cap: { name: "Capitals", lv: ["4 options", "6 options", "8 options"], n: [4, 6, 8], blurb: "Choose the capital city" },
+  nb: { name: "Neighbours", lv: ["Easy", "Medium", "Hard"], free: 1, blurb: "Easy: pick one neighbour. Medium: select them all. Hard: type them all" },
+  find: { name: "Find them all", cont: 1, blurb: "Tap every country on a continent, one by one" },
+  name: { name: "Name them all", cont: 1, blurb: "Type every country on a continent against the clock" },
+};
+const ROUND = 10, PASS = 8;
+let D, C = [], byK = {}, flagURL = {}, MP = null, mapsP = null, mapsGot = 0;
+
+// ---------- saved progress (this browser only)
+let S = { regions: ["af", "ca", "eu"], m: {}, lv: {}, mine: [], nb: {}, fb: {} };
+try { const s = JSON.parse(localStorage.getItem("geoquiz-v1")); if (s) S = Object.assign(S, s); } catch (e) {}
+S.mine = S.mine || []; S.fb = S.fb || {};
+const save = () => { try { localStorage.setItem("geoquiz-v1", JSON.stringify(S)); } catch (e) {} };
+const mk = (mode, k) => mode + ":" + k;
+const rec = (mode, k) => S.m[mk(mode, k)];
+const lvKey = mode => mode + ":" + [...S.regions].sort().join("");
+const unlocked = mode => MODES[mode].free ? 2 : (S.lv[lvKey(mode)] || 0);
+
+// ---------- loading
+async function fetchProgress(url, onBytes) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes(got); }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+async function load() {
+  D = await fetchProgress("data.json", got => { $("ltxt").textContent = Math.round(got / 1024) + " KB"; $("lbar").style.width = Math.min(100, got / 14000) + "%"; });
+  C = D.countries.sort((a, b) => a.n.localeCompare(b.n)); C.forEach(c => byK[c.k] = c);
+  for (const k in D.flags) flagURL[k] = URL.createObjectURL(new Blob([D.flags[k]], { type: "image/svg+xml" }));
+  $("lookdl").innerHTML = C.map(c => `<option value="${esc(c.n)}">`).join("");
+  $("load").style.display = "none"; home();
+  mapsP = fetchProgress("maps.json", got => mapsGot = got).then(m => MP = m);
+}
+async function needMaps() {
+  if (MP) return MP;
+  $("q").innerHTML = `<p class="prompt">Loading maps…</p><p class="small" id="ml"></p>`;
+  const t = setInterval(() => $("ml") && ($("ml").textContent = Math.round(mapsGot / 1024) + " of about 2,100 KB"), 200);
+  try { await mapsP; } finally { clearInterval(t); }
+  return MP;
+}
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const show = id => { ["home", "game", "end"].forEach(s => $(s).style.display = s === id ? "block" : "none"); scrollTo(0, 0); };
+const has = r => S.regions.includes(r);
+function pool() {
+  if (has("world")) return C;
+  if (has("kids")) return C.filter(c => c.kid);
+  if (has("mine")) return C.filter(c => S.mine.includes(c.k));
+  return C.filter(c => has(c.ct) || (c.car && has("ca")));
+}
+const modePool = mode => mode === "sil" ? pool().filter(c => !MP || MP.sil[c.k]).filter(c => c.f.area >= 3000) : mode === "nb" ? pool().filter(c => c.nb.length) : pool();
+const regionLabel = () => S.regions.map(r => RN[r]).join(" + ");
+const flagImg = (k, w = 32, h = 24) => `<img src="${flagURL[k]}" alt="" width="${w}" height="${h}" style="border-radius:3px;box-shadow:0 0 0 1px #0002">`;
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/\bsaint\b/g, "st").replace(/^\s*the\s+/, "").replace(/[^a-z]/g, "");
+const fmt = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, "0")}`;
+function nameIndex(list) {
+  const idx = {};
+  const add = (str, k) => { for (const v of [norm(str), norm(str.replace(/\band\b/gi, ""))]) { idx[v] = idx[v] || []; if (!idx[v].includes(k)) idx[v].push(k); } };
+  list.forEach(c => { add(c.n, c.k); (c.al || []).forEach(a => add(a, c.k)); });
+  return idx;
+}
+
+// ---------- home
+function home() {
+  show("home"); G = null;
+  $("regions").innerHTML = REGS.map(([r, n]) => `<button class="reg${SOLO.includes(r) ? " x" : ""}" data-r="${r}" aria-pressed="${has(r)}">${n}${r === "mine" ? ` (${S.mine.length})` : ""}</button>`).join("");
+  const P = pool();
+  $("modes").innerHTML = Object.entries(MODES).map(([id, m]) => {
+    const mp = modePool(id), done = mp.filter(c => (rec(id, c.k) || {}).s >= 2).length;
+    const art = id === "flag" ? shuffle(P.slice()).slice(0, 4).map(c => flagImg(c.k, 46, 34)).join("&nbsp;")
+      : id === "sil" ? `<svg viewBox="0 0 100 60" width="100%" height="88"><path d="M38 6l10 3 4 9 9 2 3 10-6 8-1 12-9 4-5-9-3-12-9-6 1-10z" fill="#10213a"/><text x="70" y="40" font-size="26" font-weight="800" fill="#fff">?</text></svg>`
+      : id === "map" ? `<svg viewBox="0 0 100 60" width="100%" height="88"><path d="M30 8l14 2 8 8 12 2 4 12-8 8-2 14-10 4-6-10-4-14-12-6 2-12z" fill="var(--land)" stroke="var(--sea)"/><circle cx="56" cy="34" r="5" fill="none" stroke="var(--coral)" stroke-width="2"/></svg>`
+      : id === "cap" ? `<b style="font-size:24px">★ ${esc((P[Math.random() * P.length | 0] || {}).cap || "")}</b>`
+      : id === "nb" ? `<b style="font-size:20px">Who's next door?</b>`
+      : id === "find" ? `<b style="font-size:20px">Find: ${esc((C[Math.random() * C.length | 0]).n)}</b>`
+      : `<b style="font-size:20px">Algeria, Angola, Benin…</b>`;
+    let foot;
+    if (m.cont) { const b = S[id === "find" ? "fb" : "nb"] || {};
+      const done2 = Object.keys(b).filter(c => b[c] && b[c].of);
+      foot = `<span class="small">${done2.length ? done2.map(c => `${esc(CTX[c])} ${b[c].best}/${b[c].of}`).join(" · ") : "Pick a continent. No attempts yet."}</span>`; }
+    else foot = `<div class="meter"><i style="width:${mp.length ? done / mp.length * 100 : 0}%"></i></div><span class="small">${done} of ${mp.length} learned · ${esc(regionLabel())}</span>`;
+    const lv = m.lv ? `<div class="lv">${m.lv.map((n, i) => `<button data-m="${id}" data-lv="${i}" class="${i <= unlocked(id) ? "on" : ""}" ${i <= unlocked(id) ? "" : `aria-label="${n}, locked"`}>${i <= unlocked(id) ? "" : "🔒 "}${n}</button>`).join("")}</div>` : "";
+    return `<div class="mode"><button class="go" data-m="${id}"><div class="art" style="width:100%">${art}</div><b>${m.name}</b><span class="small">${m.blurb}</span></button>${lv}${foot}</div>`;
+  }).join("");
+  $("minepanel").innerHTML = `<h2>My list</h2>` + (S.mine.length ? `<div class="chips">${S.mine.map(k => `<button class="chip" data-p="${k}">${flagImg(k)}<b>${esc(byK[k].n)}</b></button>`).join("")}</div><p class="small">Tap the "My list" chip above to practise just these in any game.</p>`
+    : `<p class="small">Open any country (search above, or tap one you've missed) and add it here to practise it on its own.</p>`);
+  const seen = Object.entries(S.m).filter(([key, v]) => v.w > 0 && byK[key.split(":")[1]] && MODES[key.split(":")[0]])
+    .sort((a, b) => (b[1].w - b[1].s) - (a[1].w - a[1].s)).slice(0, 16);
+  $("tricky").innerHTML = seen.length ? seen.map(([key]) => { const [mo, k] = key.split(":"); const c = byK[k];
+    return `<button class="chip" data-p="${k}">${flagImg(k)}<span><b>${esc(c.n)}</b> · ${MODES[mo].name.toLowerCase()}</span></button>`; }).join("")
+    : `<span class="small">Nothing yet. Play a round and the ones you miss will show up here.</span>`;
+}
+const CTX = { ...CT, ca: "Caribbean" };
+$("regions").addEventListener("click", e => { const b = e.target.closest(".reg"); if (!b) return;
+  const r = b.dataset.r;
+  if (SOLO.includes(r)) S.regions = has(r) ? ["af", "ca", "eu"] : [r];
+  else { S.regions = S.regions.filter(x => !SOLO.includes(x)); S.regions = has(r) ? S.regions.filter(x => x !== r) : [...S.regions, r]; }
+  if (!S.regions.length) S.regions = [r];
+  save(); home(); });
+$("modes").addEventListener("click", e => {
+  const lv = e.target.closest("[data-lv]");
+  if (lv) { if (+lv.dataset.lv <= unlocked(lv.dataset.m)) start(lv.dataset.m, +lv.dataset.lv); return; }
+  const b = e.target.closest(".go"); if (!b) return;
+  const id = b.dataset.m; MODES[id].cont ? pickCont(id) : start(id, MODES[id].free ? 0 : unlocked(id));
+});
+$("look").addEventListener("submit", e => { e.preventDefault(); const v = norm($("lookin").value); if (!v) return;
+  const c = C.find(c => norm(c.n) === v || (c.al || []).some(a => norm(a) === v)) || C.find(c => norm(c.n).startsWith(v));
+  if (c) { $("lookin").value = ""; profile(c.k); } });
+document.addEventListener("click", e => { const p = e.target.closest("[data-p]"); if (p) profile(p.dataset.p); });
+let resetArmed = false;
+$("reset").addEventListener("click", () => { if (!resetArmed) { resetArmed = true; $("reset").textContent = "Tap again to wipe all scores (My list is kept)"; return; }
+  S.m = {}; S.lv = {}; S.nb = {}; S.fb = {}; save(); resetArmed = false; $("reset").textContent = "Reset all progress"; home(); });
+
+// ---------- rounds of 10
+let G = null;
+function pickRound(P) {
+  const out = [], w = P.map(c => { const v = rec(G.mode, c.k); return v ? 1 + (3 - v.s) * 3 + Math.min(v.w, 4) : 5; });
+  while (out.length < Math.min(ROUND, P.length)) {
+    let t = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+    while ((t -= w[i]) > 0 && i < w.length - 1) i++;
+    if (!w[i]) continue; out.push(P[i]); w[i] = 0;
+  }
+  return out;
+}
+async function start(mode, level) {
+  show("game"); G = { mode, level, i: 0, res: [], miss: [] };
+  $("gtitle").textContent = MODES[mode].name; $("gsub").textContent = ""; $("pips").innerHTML = "";
+  if (mode === "map" || mode === "sil") await needMaps();
+  if (!G || G.mode !== mode) return;
+  const P = modePool(mode);
+  if (!P.length) { $("q").innerHTML = `<p class="prompt">Nothing to play here yet.</p><p>${mode === "nb" ? "Island countries have no land neighbours. Pick a region with some land borders." : has("mine") ? "Add countries to My list first: open any country and tap Add to my list." : "Pick a different region."}</p>`; return; }
+  G.qs = pickRound(P); ask();
+}
+function header() {
+  const m = MODES[G.mode];
+  $("gtitle").textContent = m.name + (m.lv ? ` · ${m.lv[G.level]}` : "");
+  $("gsub").textContent = regionLabel() + ` · question ${G.i + 1} of ${G.qs.length}`;
+  $("pips").innerHTML = G.qs.map((_, i) => `<i class="${G.res[i] === true ? "ok" : G.res[i] === false ? "bad" : i === G.i ? "now" : ""}"></i>`).join("");
+}
+function record(ok, mode = G.mode, c = G.qs[G.i]) {
+  const key = mk(mode, c.k), v = S.m[key] || { s: 0, w: 0 };
+  if (ok) v.s = Math.min(3, v.s + 1); else { v.s = 0; v.w = (v.w || 0) + 1; }
+  S.m[key] = v; save();
+  if (G.qs) { if (!ok) G.miss.push(c); G.res[G.i] = ok; header(); }
+}
+function others(c, n, pref) {
+  // wrong answers: preferred list first, then same continent, then anywhere
+  const seen = new Set([c.k]), out = [];
+  const take = list => { for (const x of list) { if (out.length >= n) return; if (!seen.has(x.k)) { seen.add(x.k); out.push(x); } } };
+  take(pref); take(shuffle(modePool(G.mode).filter(x => x.ct === c.ct))); take(shuffle(C.filter(x => x.ct === c.ct))); take(shuffle(C.slice()));
+  return out;
+}
+function flagLike(c) {
+  const sim = x => { const a = new Set(c.col), b = new Set(x.col); const i = [...a].filter(y => b.has(y)).length; return i / (a.size + b.size - i || 1); };
+  return modePool("flag").filter(x => x.k !== c.k).map(x => [x, sim(x) + Math.random() * .45 + (x.ct === c.ct ? .15 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 12);
+}
+function feedback(ok, html, c = G.qs[G.i], extra = "") {
+  $("fb").innerHTML = `<p>${ok === null ? "" : ok ? '<span class="good">Yes!</span> ' : '<span class="miss">Not quite.</span> '}${html}</p><button class="next" id="nextb">${G.i + 1 < G.qs.length ? "Next" : "See results"}</button>
+    ${c.h ? `<div class="tip"><b>Remember</b>${esc(c.h)}${extra}</div>` : ""}<button class="more" data-p="${c.k}">More about ${esc(c.n)}</button>`;
+  $("nextb").addEventListener("click", next); $("nextb").focus({ preventScroll: true });
+}
+function next() { G.i++; G.i < G.qs.length ? ask() : end(); }
+function ask() { header(); G.answered = false; $("q").className = "q"; window.scrollTo(0, 0); ({ flag: askFlag, sil: askSil, cap: askCap, map: askMap, nb: askNb })[G.mode](G.qs[G.i]); }
+function choice(c, opts, render, judge) {
+  $("opts").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b || G.answered) return; G.answered = true;
+    const ok = b.dataset.k === c.k; $("opts").classList.add("done");
+    $("opts").querySelector(`[data-k="${c.k}"]`).classList.add("ok"); if (!ok) b.classList.add("bad");
+    record(ok); judge(ok, byK[b.dataset.k]); });
+}
+
+// flags
+function askFlag(c) {
+  const n = MODES.flag.n[G.level], opts = shuffle([c, ...others(c, n - 1, flagLike(c))]);
+  $("q").innerHTML = `<p class="prompt"><span>Which is the flag of <em>${esc(c.n)}</em>?</span></p>
+    <div class="flags n${n}" id="opts">${opts.map((o, i) => `<button class="fopt" data-k="${o.k}" aria-label="Option ${i + 1}"><img src="${flagURL[o.k]}" alt=""><span class="nm">${esc(o.n)}</span></button>`).join("")}</div><div class="fb" id="fb"></div>`;
+  choice(c, opts, null, (ok, p) => feedback(ok, ok ? `That's ${esc(c.n)}.` : `You picked ${esc(p.n)}. ${esc(c.n)} is the one in green.`));
+}
+// silhouettes
+function askSil(c) {
+  const n = MODES.sil.n[G.level], near = shuffle(modePool("sil").filter(x => c.nb.includes(x.k)));
+  const opts = shuffle([c, ...others(c, n - 1, near)]);
+  $("q").innerHTML = `<p class="prompt"><span>Which country is this?</span></p><div class="silbox"><svg viewBox="0 0 200 200" role="img" aria-label="Country outline"><path d="${MP.sil[c.k]}"/></svg></div>
+    <div class="copts" id="opts">${opts.map(o => `<button class="copt" data-k="${o.k}">${esc(o.n)}</button>`).join("")}</div><div class="fb" id="fb"></div>`;
+  choice(c, opts, null, (ok, p) => feedback(ok, ok ? `It's ${esc(c.n)}.` : `It's ${esc(c.n)}, not ${esc(p.n)}.`));
+}
+// capitals
+function askCap(c) {
+  const n = MODES.cap.n[G.level], opts = shuffle([c, ...others(c, n - 1, [])]);
+  $("q").innerHTML = `<p class="prompt"><img class="pf" src="${flagURL[c.k]}" alt=""><span>Capital of <em>${esc(c.n)}</em>?</span></p>
+    <div class="copts" id="opts">${opts.map(o => `<button class="copt" data-k="${o.k}">${esc(o.cap)}</button>`).join("")}</div><div class="fb" id="fb"></div>`;
+  choice(c, opts, null, (ok, p) => { const note = c.note ? ` <span class="small">(${esc(c.note)})</span>` : "";
+    feedback(ok, ok ? `${esc(c.cap)}.${note}` : `${esc(p.cap)} is the capital of ${esc(p.n)}. ${esc(c.n)}'s is ${esc(c.cap)}.${note}`); });
+}
+// neighbours
+function twoHop(c) { const s = new Set(); c.nb.forEach(k => byK[k].nb.forEach(j => { if (j !== c.k && !c.nb.includes(j)) s.add(j); })); return shuffle([...s].map(k => byK[k])); }
+const nbNames = c => c.nb.map(k => byK[k].n).sort().join(", ");
+function askNb(c) {
+  const lv = G.level, N = c.nb.length;
+  const head = `<p class="prompt"><img class="pf" src="${flagURL[c.k]}" alt=""><span>`;
+  if (lv === 0) {
+    const right = byK[c.nb[Math.random() * N | 0]], wrong = []; const seen = new Set([c.k, ...c.nb]);
+    for (const x of [...twoHop(c), ...shuffle(C.filter(x => x.ct === c.ct))]) { if (wrong.length >= 3) break; if (!seen.has(x.k)) { seen.add(x.k); wrong.push(x); } }
+    const opts = shuffle([right, ...wrong]);
+    $("q").innerHTML = `${head}Which of these borders <em>${esc(c.n)}</em>?</span></p><div class="copts" id="opts">${opts.map(o => `<button class="copt" data-k="${o.k}">${esc(o.n)}</button>`).join("")}</div><div class="fb" id="fb"></div>`;
+    $("opts").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b || G.answered) return; G.answered = true;
+      const ok = c.nb.includes(b.dataset.k);
+      $("opts").querySelectorAll("[data-k]").forEach(x => { if (c.nb.includes(x.dataset.k)) x.classList.add("ok"); });
+      if (!ok) b.classList.add("bad"); record(ok);
+      feedback(ok, `${esc(c.n)} borders ${N === 1 ? "only " : `${N} countries: `}${esc(nbNames(c))}.`); });
+  } else if (lv === 1) {
+    const wrong = []; const seen = new Set([c.k, ...c.nb]);
+    for (const x of [...twoHop(c), ...shuffle(C.filter(x => x.ct === c.ct))]) { if (wrong.length >= Math.max(3, Math.ceil(N * .8))) break; if (!seen.has(x.k)) { seen.add(x.k); wrong.push(x); } }
+    const opts = shuffle([...c.nb.map(k => byK[k]), ...wrong]);
+    $("q").innerHTML = `${head}Select every country that borders <em>${esc(c.n)}</em></span></p><p class="small">There ${N === 1 ? "is 1" : `are ${N}`}. Tap to select, then Check.</p>
+      <div class="copts" id="opts">${opts.map(o => `<button class="copt" data-k="${o.k}" aria-pressed="false">${esc(o.n)}</button>`).join("")}</div>
+      <div class="fb" id="fb"><button class="next" id="check">Check</button></div>`;
+    $("opts").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b || G.answered) return; b.classList.toggle("sel"); b.setAttribute("aria-pressed", b.classList.contains("sel")); });
+    $("check").addEventListener("click", () => { if (G.answered) return; G.answered = true; let ok = true;
+      $("opts").querySelectorAll("[data-k]").forEach(x => { const sel = x.classList.contains("sel"), is = c.nb.includes(x.dataset.k); x.classList.remove("sel");
+        if (sel && is) x.classList.add("ok"); else if (sel) { x.classList.add("bad"); ok = false; } else if (is) { x.classList.add("miss"); ok = false; } });
+      record(ok); feedback(ok, ok ? `All ${N} found.` : `Outlined in green are the ones you missed. ${esc(c.n)} borders ${esc(nbNames(c))}.`); });
+  } else {
+    const idx = nameIndex(c.nb.map(k => byK[k])), got = new Set();
+    $("q").innerHTML = `${head}Name all the neighbours of <em>${esc(c.n)}</em></span></p><p class="small">${esc(c.n)} has ${N} land neighbour${N > 1 ? "s" : ""}.</p>
+      <div class="bar2"><input class="txt" id="nin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type a country…" aria-label="Neighbour name"><button class="btn2" id="ndone">I'm done</button></div>
+      <div class="stat"><b id="ncount">0 / ${N}</b></div><div class="named" id="named"></div><div class="fb" id="fb"></div>`;
+    const fin = () => { if (G.answered) return; G.answered = true; $("nin").disabled = true; const ok = got.size === N;
+      $("named").innerHTML += c.nb.filter(k => !got.has(k)).map(k => `<button class="mx" data-p="${k}">${esc(byK[k].n)}</button>`).join("");
+      record(ok); feedback(ok, ok ? `All ${N}!` : `You got ${got.size} of ${N}. The red ones were missing.`); };
+    $("nin").addEventListener("input", e => { const k = (idx[norm(e.target.value)] || []).find(k => !got.has(k)); if (!k) return;
+      got.add(k); e.target.value = ""; $("ncount").textContent = `${got.size} / ${N}`;
+      $("named").insertAdjacentHTML("beforeend", `<button class="nw" data-p="${k}">${esc(byK[k].n)}</button>`); if (got.size === N) fin(); });
+    $("ndone").addEventListener("click", fin); $("nin").focus();
+  }
+}
+
+// ---------- maps (pan, pinch, tap)
+let M = null;
+const RO = new ResizeObserver(() => M && M.svg.isConnected && render());
+function mapHTML(V, cls = "") {
+  return `<div class="mapbox${FULL ? " full" : ""}" id="mapbox" style="--r:${(V.h / V.w).toFixed(3)}"><svg id="map" class="mp ${cls}" viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="Blank map">
+    <g>${V.shapes.map((s, i) => `<path d="${s.d}" class="${s.k ? "tg" : "ctx"}" data-i="${i}"${s.k ? ` data-k="${s.k}"` : ""}/>`).join("")}</g>
+    <g>${V.shapes.map((s, i) => s.s ? `<circle cx="${s.c[0]}" cy="${s.c[1]}" r="10" data-i="${i}" data-k="${s.k}"/>` : "").join("")}</g><g id="labels"></g></svg>
+    <div class="fbar" id="fbar"></div><div class="zoom"><button id="zfull" aria-label="Full screen map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Show whole map" style="font-size:16px">⟲</button></div></div>`;
+}
+let FULL = false;
+function useMap(V, onTap) {
+  M = { V, vb: { x: 0, y: 0, w: V.w, h: V.h }, svg: $("map"), onTap }; $("q").classList.add("hasmap");
+  bindMap(); fit(); RO.observe(M.svg); if (FULL) { document.body.style.overflow = "hidden"; updBar(); }
+}
+const asp = () => (M.svg.clientHeight || 1) / (M.svg.clientWidth || 1);
+const fitW = () => Math.max(M.V.w, M.V.h / asp());
+function fit() { const { vb, V } = M; vb.w = fitW(); vb.h = vb.w * asp(); vb.x = (V.w - vb.w) / 2; vb.y = (V.h - vb.h) / 2; render(); }
+function toggleFull() {
+  FULL = !FULL; $("mapbox").classList.toggle("full", FULL); document.body.style.overflow = FULL ? "hidden" : "";
+  const nin = $("nin"); if (nin && G && G.mode === "name") { FULL ? null : $("nh").before(nin); }
+  requestAnimationFrame(() => { fit(); updBar(); });
+}
+function updBar() {
+  const bar = $("fbar"); if (!bar || !FULL) return;
+  if (!$("fbt")) bar.insertAdjacentHTML("beforeend", `<span id="fbt" style="display:contents"></span>`);
+  const p = $("q").querySelector(".prompt"), st = $("ncount"), t = $("toast"), fb = $("fb"), nx = $("nextb"), nin = $("nin");
+  const msg = fb && fb.querySelector("p") ? fb.querySelector("p").textContent : "";
+  const html = `${st ? `<span>${esc(st.textContent)}</span>` : ""}${p ? `<span>${p.innerHTML}</span>` : ""}${t && t.textContent ? `<span class="tb">${esc(t.textContent)}</span>` : ""}${msg ? `<span class="small" style="flex:1 1 100%;color:var(--ink)">${esc(msg)}</span>` : ""}${nx ? `<button class="next" id="bnext">${esc(nx.textContent)}</button>` : ""}`;
+  if ($("fbt").innerHTML !== html) $("fbt").innerHTML = html;
+  if (nin && G && G.mode === "name" && !G.over && nin.parentElement !== bar) { bar.prepend(nin); nin.focus({ preventScroll: true }); }
+  const b = $("bnext"); if (b && !b.dataset.on) { b.dataset.on = 1; b.addEventListener("click", () => $("nextb").click()); }
+}
+new MutationObserver(ms => { if (FULL && ms.some(m => !(m.target.closest && m.target.closest("#fbar")) && !(m.target.parentElement && m.target.parentElement.closest("#fbar")))) updBar(); })
+  .observe(document.getElementById("q"), { childList: true, subtree: true, characterData: true });
+function render() {
+  const { vb, svg } = M; if (Math.abs(vb.h - vb.w * asp()) > 0.5) { const cy = vb.y + vb.h / 2; vb.h = vb.w * asp(); vb.y = cy - vb.h / 2; clampVB(); }
+  svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const px = vb.w / (svg.clientWidth || M.V.w);
+  svg.querySelectorAll("circle").forEach(e => e.setAttribute("r", 12 * px));
+  svg.querySelectorAll("text").forEach(e => { const f = +(e.dataset.fs || 15); e.setAttribute("font-size", f * px); e.setAttribute("y", +e.dataset.y - f * px); e.style.strokeWidth = 3 * px + "px"; });
+  svg.classList.toggle("zoomed", vb.w < fitW() / 1.8);
+}
+function clampVB() { const { vb, V } = M; vb.w = Math.max(V.w / 16, Math.min(fitW(), vb.w)); vb.h = vb.w * asp();
+  vb.x = vb.w >= V.w ? (V.w - vb.w) / 2 : Math.max(0, Math.min(V.w - vb.w, vb.x));
+  vb.y = vb.h >= V.h ? (V.h - vb.h) / 2 : Math.max(0, Math.min(V.h - vb.h, vb.y)); }
+function zoomAt(f, px, py) { const { vb } = M; const k = Math.max(M.V.w / 16, Math.min(fitW(), vb.w * f)) / vb.w;
+  vb.x = px - (px - vb.x) * k; vb.y = py - (py - vb.y) * k; vb.w *= k; clampVB(); render(); }
+function toMap(cx, cy) { const r = M.svg.getBoundingClientRect(), vb = M.vb; return [vb.x + (cx - r.left) / r.width * vb.w, vb.y + (cy - r.top) / r.height * vb.h]; }
+function bindMap() {
+  const svg = M.svg, pts = new Map(); let moved = 0, pinch = false, last = null;
+  svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { moved = 0; pinch = false; } else pinch = true; last = null; });
+  svg.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const r = svg.getBoundingClientRect(), s = M.vb.w / r.width;
+    if (pts.size === 1) { const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 8) { M.vb.x -= dx * s; M.vb.y -= dy * s; clampVB(); render(); } }
+    else if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (last) { const p = toMap(...mid); zoomAt(last.d / d, p[0], p[1]); M.vb.x -= (mid[0] - last.mid[0]) * s; M.vb.y -= (mid[1] - last.mid[1]) * s; clampVB(); render(); }
+      last = { d, mid }; } });
+  svg.addEventListener("pointerup", e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); last = null;
+    if (!pts.size && !pinch && moved <= 8) { const el = document.elementFromPoint(e.clientX, e.clientY), hit = el && el.closest("#map [data-i]"); if (hit && M.onTap) M.onTap(+hit.dataset.i); } });
+  svg.addEventListener("pointercancel", e => { pts.delete(e.pointerId); pinch = true; });
+  svg.addEventListener("wheel", e => { e.preventDefault(); const p = toMap(e.clientX, e.clientY); zoomAt(e.deltaY > 0 ? 1.2 : 1 / 1.2, p[0], p[1]); }, { passive: false });
+  const mid = () => [M.vb.x + M.vb.w / 2, M.vb.y + M.vb.h / 2];
+  $("zin").addEventListener("click", () => zoomAt(1 / 1.6, ...mid()));
+  $("zout").addEventListener("click", () => zoomAt(1.6, ...mid()));
+  $("zreset").addEventListener("click", fit);
+  $("zfull").addEventListener("click", toggleFull);
+}
+function label(i, cls, fs = 15) { const s = M.V.shapes[i];
+  M.svg.querySelector("#labels").insertAdjacentHTML("beforeend", `<text x="${s.c[0]}" y="${s.c[1]}" data-y="${s.c[1]}" data-fs="${fs}" class="${cls}">${esc(s.n)}</text>`); }
+const mark = (k, cls) => M.svg.querySelectorAll(`[data-k="${k}"]`).forEach(e => e.classList.add(cls));
+const viewFor = c => has("kids") ? "wd" : c.car ? "ca" : c.ct;
+
+// blank map mode
+function askMap(c) {
+  const V = MP.maps[viewFor(c)];
+  $("q").innerHTML = `<p class="prompt">Tap <em>${esc(c.n)}</em></p>${mapHTML(V)}
+    <div class="hint">Pinch or use + to zoom, drag to move, and use the corners button for a full-screen map.${has("kids") ? "" : " Tiny countries have a dashed ring you can tap."}</div><div class="fb" id="fb"></div>`;
+  useMap(V, i => { if (G.answered) return; G.answered = true;
+    const s = M.V.shapes[i], ok = s.k === c.k, ci = M.V.shapes.findIndex(x => x.k === c.k);
+    mark(c.k, "ok"); if (!ok) { M.svg.querySelectorAll(`[data-i="${i}"]`).forEach(e => e.classList.add("bad")); label(i, "bad"); }
+    label(ci, "ok"); render(); record(ok);
+    feedback(ok, ok ? `That's ${esc(c.n)}. Capital: ${esc(c.cap)}.` : `That was ${esc(s.n)}. ${esc(c.n)} is shown in green.`); });
+}
+
+// ---------- continent picker for Find / Name them all
+function pickCont(mode) {
+  show("game"); G = { mode }; $("q").className = "q";
+  $("gtitle").textContent = MODES[mode].name; $("gsub").textContent = "Pick a continent"; $("pips").innerHTML = "";
+  const b = (mode === "find" ? S.fb : S.nb) || {};
+  const list = { ...CT, ca: "Caribbean" };
+  $("q").innerHTML = `<p class="prompt">Which continent?</p><div class="copts" id="conts">${Object.entries(list).map(([c, nm]) => { const n = contList(c).length, r = b[c];
+    return `<button class="copt" data-c="${c}">${nm}<small class="small" style="display:block;font-weight:400">${n} countries${r ? ` · best ${r.best}/${r.of}${r.time ? ` in ${fmt(r.time)}` : ""}` : ""}</small></button>`; }).join("")}</div>
+    <p class="small">${mode === "find" ? "You get a country name and tap it on the map. Three wrong taps and it's shown to you. Green is first try, orange is got there in the end." : "Type names as you think of them; they fill in on the map. Spelling has to be right, but accents, \"The\" and short forms like DRC, UK, UAE or Ivory Coast are fine."}</p>`;
+  $("conts").addEventListener("click", e => { const x = e.target.closest("[data-c]"); if (x) (mode === "find" ? findStart : nameStart)(x.dataset.c); });
+}
+const contList = ct => ct === "ca" ? C.filter(c => c.car) : C.filter(c => c.ct === ct);
+function contHead(ct, mode) { $("gtitle").textContent = MODES[mode].name + " · " + ({ ...CT, ca: "Caribbean" })[ct]; $("pips").innerHTML = ""; }
+function startClock() { if (!G.t0) { G.t0 = Date.now(); G.tick = setInterval(() => $("ntime") ? $("ntime").textContent = fmt((Date.now() - G.t0) / 1000) : clearInterval(G.tick), 500); } }
+
+// find them all
+async function findStart(ct) {
+  await needMaps();
+  const list = shuffle(contList(ct).slice()), V = MP.maps[ct];
+  G = { mode: "find", ct, list, i: 0, tries: 0, first: 0, misses: [], t0: 0, over: false };
+  contHead(ct, "find"); $("gsub").textContent = "Tap the country named below";
+  $("q").innerHTML = `<div class="stat"><b id="ncount">1 / ${list.length}</b><span id="ntime">0:00</span><span id="nfirst">0 first try</span></div>
+    <p class="prompt" style="margin-bottom:6px"><span>Find <em id="ftarget"></em></span></p><div class="toast" id="toast"></div>${mapHTML(V)}
+    <div class="hint">Pinch or use + to zoom, drag to move. Tiny countries have a dashed ring.</div><div class="bar2" style="margin-top:10px"><button class="btn2" id="fskip">Show me</button><button class="btn2" id="fquit">Finish now</button></div><div class="named" id="named"></div>`;
+  useMap(V, findTap); findShow();
+  $("fskip").addEventListener("click", () => { if (!G.over) { G.tries = 3; findMiss(); } });
+  $("fquit").addEventListener("click", () => findEnd());
+}
+function findShow() { const c = G.list[G.i]; $("ftarget").textContent = c.n; $("ncount").textContent = `${G.i + 1} / ${G.list.length}`; G.tries = 0; }
+function findTap(i) {
+  if (G.over || G.busy) return; startClock();
+  const s = M.V.shapes[i], c = G.list[G.i];
+  if (s.k === c.k) { mark(c.k, G.tries ? "late" : "ok"); if (!G.tries) G.first++; record(!G.tries, "find", c); findNext(); return; }
+  G.tries++; $("toast").textContent = `That's ${s.n}`;
+  const els = M.svg.querySelectorAll(`[data-i="${i}"]`); els.forEach(e => e.classList.add("hl")); setTimeout(() => els.forEach(e => e.classList.remove("hl")), 700);
+  if (G.tries >= 3) findMiss();
+}
+function findMiss() {
+  const c = G.list[G.i]; G.busy = true; G.misses.push(c); record(false, "find", c);
+  M.svg.querySelectorAll(`[data-k="${c.k}"]`).forEach(e => e.classList.add("hl"));
+  $("toast").textContent = `${c.n} is flashing`;
+  setTimeout(() => { M.svg.querySelectorAll(`[data-k="${c.k}"]`).forEach(e => { e.classList.remove("hl"); e.classList.add("bad"); });
+    label(M.V.shapes.findIndex(x => x.k === c.k), "nl", 11); render(); G.busy = false; findNext(); }, 1600);
+}
+function findNext() {
+  $("nfirst").textContent = `${G.first} first try`;
+  if (++G.i >= G.list.length) return findEnd();
+  if (!G.busy) $("toast").textContent = ""; findShow();
+}
+function findEnd() {
+  if (G.over) return; G.over = true; clearInterval(G.tick);
+  const t = G.t0 ? Math.round((Date.now() - G.t0) / 1000) : 0, ct = G.ct, all = G.i >= G.list.length;
+  const prev = S.fb[ct] || { best: 0 }; S.fb[ct] = { best: Math.max(prev.best, G.first), of: G.list.length, time: all && (!prev.time || t < prev.time) ? t : prev.time }; save();
+  $("ftarget").textContent = all ? "every one!" : "(finished early)";
+  $("gsub").textContent = `${G.first} of ${G.list.length} first try${all ? ` in ${fmt(t)}` : ""}`;
+  $("toast").textContent = ""; $("fskip").remove(); $("fquit").textContent = "Play again"; $("fquit").replaceWith($("fquit").cloneNode(true));
+  $("fquit").addEventListener("click", () => findStart(ct));
+  $("named").innerHTML = G.misses.length ? `<p class="small" style="flex:1 1 100%;margin:0">Missed (tap for the full story):</p>` + G.misses.map(c => `<button class="mx" data-p="${c.k}">${esc(c.n)}</button>`).join("") : "";
+}
+
+// name them all
+async function nameStart(ct) {
+  await needMaps();
+  const list = contList(ct), V = MP.maps[ct];
+  G = { mode: "name", ct, list, idx: nameIndex(list), got: new Set(), t0: 0, hints: 0, over: false };
+  contHead(ct, "name"); $("gsub").textContent = "Type a country and it appears on the map";
+  $("q").innerHTML = `<div class="stat"><b id="ncount">0 / ${list.length}</b><span id="ntime">0:00</span><span id="nhint"></span></div>
+    <div class="bar2"><input class="txt" id="nin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type a country…" aria-label="Country name">
+    <button class="btn2" id="nh">Hint</button><button class="btn2" id="ngive">Give up</button></div>${mapHTML(V)}<div class="named" id="named"></div>`;
+  useMap(V, null);
+  $("nin").addEventListener("input", nameInput); $("nin").focus();
+  $("nh").addEventListener("click", nameHint); $("ngive").addEventListener("click", () => nameEnd(false));
+}
+function nameInput(e) {
+  if (G.over) return; startClock();
+  const k = (G.idx[norm(e.target.value)] || []).find(k => !G.got.has(k)); if (!k) return;
+  G.got.add(k); e.target.value = ""; e.target.placeholder = "Type a country…";
+  M.svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl")); mark(k, "ok");
+  M.svg.querySelectorAll("text.latest").forEach(x => x.classList.remove("latest"));
+  const i = M.V.shapes.findIndex(x => x.k === k); if (i >= 0) { label(i, "nl latest", 12); render(); }
+  $("ncount").textContent = `${G.got.size} / ${G.list.length}`; nameList(k);
+  if (G.got.size === G.list.length) nameEnd(true);
+}
+function nameList(fresh) {
+  const left = G.over ? G.list.filter(c => !G.got.has(c.k)) : [];
+  $("named").innerHTML = G.list.filter(c => G.got.has(c.k)).map(c => `<button class="${c.k === fresh ? "nw" : ""}" data-p="${c.k}">${esc(c.n)}</button>`).join("")
+    + left.map(c => `<button class="mx" data-p="${c.k}">${esc(c.n)}</button>`).join("");
+}
+function nameHint() {
+  if (G.over) return; const left = G.list.filter(c => !G.got.has(c.k)); if (!left.length) return;
+  const c = left[Math.random() * left.length | 0]; G.hints++;
+  M.svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl")); mark(c.k, "hl");
+  $("nin").placeholder = `Flashing one: starts with ${c.n[0]}…`; $("nin").focus();
+  $("nhint").textContent = `${G.hints} hint${G.hints > 1 ? "s" : ""}`;
+}
+function nameEnd(all) {
+  G.over = true; clearInterval(G.tick);
+  const t = G.t0 ? Math.round((Date.now() - G.t0) / 1000) : 0, n = G.got.size, ct = G.ct;
+  const prev = S.nb[ct] || { best: 0 }, r = { best: Math.max(prev.best, n), of: G.list.length, time: prev.time };
+  if (all && !G.hints && (!prev.time || t < prev.time)) r.time = t;
+  S.nb[ct] = r; save();
+  M.svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl"));
+  G.list.filter(c => !G.got.has(c.k)).forEach(c => { mark(c.k, "bad"); const i = M.V.shapes.findIndex(x => x.k === c.k); if (i >= 0) label(i, "bad", 11); });
+  render(); nameList();
+  $("nin").disabled = true; $("nin").value = ""; $("nin").placeholder = all ? "All done!" : "Missed ones are in red";
+  for (const [id, txt, fn] of [["ngive", "Try again", () => nameStart(ct)], ["nh", "Continents", () => pickCont("name")]]) {
+    const b = $(id).cloneNode(true); b.textContent = txt; $(id).replaceWith(b); b.addEventListener("click", fn); }
+  $("gsub").textContent = all ? `All ${n} in ${fmt(t)}${G.hints ? ` with ${G.hints} hint${G.hints > 1 ? "s" : ""}` : ""}${r.time === t && !G.hints ? " · best time!" : ""}`
+    : `${n} of ${G.list.length} in ${fmt(t)}. Zoom in to read the red labels; tap a name for its story.`;
+}
+
+// ---------- end of a round of 10
+function end() {
+  const score = G.res.filter(Boolean).length, m = MODES[G.mode];
+  let unlockMsg = "";
+  if (m.lv && !m.free && score >= PASS && G.level === unlocked(G.mode) && G.level < 2) { S.lv[lvKey(G.mode)] = G.level + 1; save(); unlockMsg = `<span class="unlock">${m.lv[G.level + 1]} unlocked</span>`; }
+  const canUp = m.lv && G.level < unlocked(G.mode);
+  const word = score === G.qs.length ? "Perfect round." : score >= PASS ? "Great round." : score >= 5 ? "Getting there." : "These ones will come back until they stick.";
+  show("end");
+  $("endcard").innerHTML = `<div class="big">${score}/${G.qs.length}</div><h2 style="margin-top:6px">${word}</h2>${unlockMsg}
+    ${m.lv && !m.free && !canUp && G.level < 2 && score < PASS ? `<p class="small">Score ${PASS} or more to unlock ${m.lv[G.level + 1]}.</p>` : ""}
+    ${G.miss.length ? `<p class="small" style="margin-top:14px">Tap any of these for the full story, or to add it to My list.</p><div class="misses">${G.miss.map(c => `<button class="mrow" data-p="${c.k}"><img src="${flagURL[c.k]}" alt=""><div><b>${esc(c.n)}</b><small>Capital: ${esc(c.cap)} · ${esc(CT[c.ct])}</small><small class="mh">${esc(c.h)}</small></div></button>`).join("")}</div>` : "<p></p>"}
+    <div class="btns">${canUp ? `<button class="next" id="up">Play ${m.lv[G.level + 1]}</button>` : ""}
+    <button class="${canUp ? "btn2" : "next"}" id="again">Play again</button><button class="btn2" id="menu">Menu</button></div>`;
+  if (canUp) $("up").addEventListener("click", () => start(G.mode, G.level + 1));
+  $("again").addEventListener("click", () => start(G.mode, G.level));
+  $("menu").addEventListener("click", home);
+}
+
+// ---------- country profile
+const big = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " billion" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + " million" : n >= 1e4 ? Math.round(n / 1e3) + ",000" : n.toLocaleString("en-AU");
+async function profile(k) {
+  const c = byK[k], f = c.f || {}; if (!c) return;
+  const inMine = S.mine.includes(k);
+  const recs = ["flag", "sil", "map", "cap", "nb", "find"].map(m => { const r = rec(m, k); return r ? `<span class="s${r.s}">${MODES[m].name}: ${r.s >= 2 ? "learned" : r.s ? "getting there" : "missed last time"}</span>` : ""; }).join("");
+  $("sheet").innerHTML = `<button class="x" id="px" aria-label="Close">✕</button>
+    <div class="ph"><img src="${flagURL[k]}" alt="Flag of ${esc(c.n)}"><div><h2>${esc(c.n)}</h2><p>${esc(f.off && f.off !== c.n ? f.off + " · " : "")}${esc(f.sub || CT[c.ct])}</p></div></div>
+    <div class="facts">
+      <div><small>Capital</small><b>${esc(c.cap)}</b>${c.note ? `<small>${esc(c.note)}</small>` : ""}</div>
+      <div><small>Population</small><b>${f.pop ? (f.pop < 1e4 ? "about " : "") + big(f.pop) : "—"}</b>${f.py ? `<small>${f.py} estimate</small>` : ""}</div>
+      <div><small>Area</small><b>${f.area ? f.area.toLocaleString("en-AU") + " km²" : "—"}</b>${f.area ? `<small>${k === "au" ? "home" : f.area > 7.7e6 ? "bigger than Australia" : f.area > 227000 ? `about ${(f.area / 227444).toFixed(1).replace(/\.0$/, "")} × Victoria` : f.area > 10000 ? `about ${Math.round(f.area / 2274.44)}% of Victoria` : "smaller than Greater Melbourne"}</small>` : ""}</div>
+      <div><small>Language${(f.lang || []).length > 1 ? "s" : ""}</small><b>${esc((f.lang || []).join(", ") || "—")}</b></div>
+      <div><small>Currency</small><b>${esc((f.cur || []).join(", ") || "—")}</b></div>
+      <div><small>People are called</small><b>${esc(f.dem || "—")}</b></div>
+      <div><small>Coast?</small><b>${f.ll ? "Landlocked" : c.nb.length ? "Has a coastline" : "Island country"}</b></div>
+    </div>
+    <div class="tip"><b>Remember</b>${esc(c.h)}</div>
+    <h3 style="margin:16px 0 8px">Where it is</h3><div class="locs"><div class="loc" id="ploc"><p class="small" style="padding:12px">Loading map…</p></div><div class="sl" id="psil"></div></div>
+    <h3 style="margin:16px 0 8px">Neighbours</h3>${c.nb.length ? `<div class="chips">${c.nb.map(j => `<button class="chip" data-p="${j}">${flagImg(j)}${esc(byK[j].n)}</button>`).join("")}</div>` : `<p class="small" style="margin:0">No land borders.</p>`}
+    ${recs ? `<h3 style="margin:16px 0 4px">How you're going</h3><div class="recs">${recs}</div>` : ""}
+    <div class="btns" style="margin-top:16px"><button class="${inMine ? "btn2" : "next"}" id="pmine">${inMine ? "Remove from My list" : "Add to My list"}</button><button class="btn2" id="pclose">Close</button></div>`;
+  $("prof").style.display = "block"; $("prof").scrollTop = 0; document.body.style.overflow = "hidden";
+  $("px").focus({ preventScroll: true });
+  $("pmine").addEventListener("click", () => { S.mine = S.mine.includes(k) ? S.mine.filter(x => x !== k) : [...S.mine, k]; save(); profile(k); if ($("home").style.display === "block") home(); });
+  $("px").onclick = $("pclose").onclick = closeProf;
+  const mp = await needMapsQuiet(); if ($("prof").style.display !== "block" || !$("ploc")) return;
+  $("psil").innerHTML = mp.sil[k] ? `<svg viewBox="0 0 200 200" role="img" aria-label="Outline of ${esc(c.n)}"><path d="${mp.sil[k]}"/></svg>` : `<p class="small" style="text-align:center">Too small for an outline</p>`;
+  const V = mp.maps[c.car ? "ca" : c.ct], mine = V.shapes.filter(s => s.k === k);
+  if (!mine.length) { $("ploc").innerHTML = ""; return; }
+  const bx = [Math.min(...mine.map(s => s.b[0])), Math.min(...mine.map(s => s.b[1])), Math.max(...mine.map(s => s.b[2])), Math.max(...mine.map(s => s.b[3]))];
+  const w = Math.min(V.w, Math.max(260, (bx[2] - bx[0]) * 3)), h = Math.min(V.h, w * .62), cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2;
+  const x = Math.max(0, Math.min(V.w - w, cx - w / 2)), y = Math.max(0, Math.min(V.h - h, cy - h / 2));
+  const big2 = (bx[2] - bx[0]) * (bx[3] - bx[1]) < 60;
+  $("ploc").innerHTML = `<svg class="mp" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map showing ${esc(c.n)}">${V.shapes.map(s => `<path d="${s.d}" class="${s.k === k ? "tg me" : c.nb.includes(s.k) || (s.n && c.nb.some(j => byK[j].n === s.n)) ? "tg nb" : "ctx"}"/>`).join("")}
+    ${big2 ? `<circle cx="${(bx[0] + bx[2]) / 2}" cy="${(bx[1] + bx[3]) / 2}" r="${w / 30}" class="me" style="fill:none;stroke-width:3;stroke-dasharray:none"/>` : ""}</svg>`;
+}
+const needMapsQuiet = () => MP ? Promise.resolve(MP) : mapsP;
+function closeProf() { $("prof").style.display = "none"; document.body.style.overflow = ""; }
+$("prof").addEventListener("click", e => { if (e.target === $("prof")) closeProf(); });
+
+$("back").addEventListener("click", () => { clearInterval(G && G.tick); FULL = false; document.body.style.overflow = ""; home(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("prof").style.display === "block") return closeProf();
+  if (e.key === "Escape" && FULL && $("mapbox")) return toggleFull();
+  if ($("game").style.display !== "block" || !G || !["flag", "sil", "cap"].includes(G.mode) && !(G.mode === "nb" && G.level === 0)) return;
+  if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+  const n = parseInt(e.key), opts = document.querySelectorAll("#opts button");
+  if (n >= 1 && n <= opts.length && !G.answered) opts[n - 1].click();
+  else if (e.key === "Enter" && G.answered && $("nextb") && document.activeElement !== $("nextb")) $("nextb").click();
+});
+
+window.claude?.hot?.snapshot?.(() => ({ regions: S.regions }));
+load().catch(err => { $("load").innerHTML = `<h2>Couldn't load the atlas.</h2><p>${esc(err.message)}</p>`; });
+}
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

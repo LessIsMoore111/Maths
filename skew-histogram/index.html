@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skew a Histogram</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --card:#ffffff; --ink:#1d1d1f; --muted:#6b6b70; --grid:#e6e4de;
+    --bar:#4a7bd0; --bar-mode:#2f5fb3; --mean:#d9480f; --median:#2b8a3e; --handle:#1d1d1f;
+    --pos:#c2410c; --neg:#7c3aed; --sym:#2b8a3e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#161618; --card:#1f1f22; --ink:#f2f2f4; --muted:#a0a0a8; --grid:#2e2e33;
+      --bar:#6b98e6; --bar-mode:#93b5f0; --mean:#ff8a4c; --median:#5fcf78; --handle:#f2f2f4;
+      --pos:#fb923c; --neg:#a78bfa; --sym:#5fcf78; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:820px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:1.45rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--card);border-radius:16px;padding:14px 14px 8px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  svg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  .shape{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 4px 10px}
+  .badge{font-weight:700;font-size:1.1rem;padding:6px 12px;border-radius:999px;color:#fff;transition:background .25s}
+  .hint{color:var(--muted);font-size:.9rem}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .stat{background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .stat .k{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .stat .v{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .relation{margin-top:12px;background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:1.05rem}
+  .relation b{font-variant-numeric:tabular-nums}
+  .controls{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;align-items:center}
+  button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--grid);background:var(--card);color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--muted)}
+  label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)}
+  .handle{cursor:grab}
+  .handle:active{cursor:grabbing}
+  @media (max-width:520px){ .stat .v{font-size:1.1rem} .stats{gap:6px} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Skew the histogram</h1>
+  <p class="sub">Grab the right edge of the histogram and stretch it out to the right, then pull it back and over to the left. Watch the tail, the mean and the median. The dashed outline is the symmetric starting shape.</p>
+
+  <div class="card">
+    <div class="shape">
+      <span class="badge" id="badge">Approximately symmetric</span>
+      <span class="hint" id="tailHint">No obvious tail</span>
+    </div>
+    <svg id="chart" viewBox="0 0 640 400" aria-label="Histogram of 100 test scores. Drag to change its skew.">
+      <g id="grid"></g>
+      <g id="bars"></g>
+      <g id="markers"></g>
+      <g id="axes"></g>
+      <g id="track"></g>
+    </svg>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k"><span class="dot" style="background:var(--mean)"></span>Mean</div><div class="v" id="vMean">–</div></div>
+    <div class="stat"><div class="k"><span class="dot" style="background:var(--median)"></span>Median</div><div class="v" id="vMedian">–</div></div>
+    <div class="stat"><div class="k"><span class="dot" style="background:var(--bar-mode)"></span>Modal class</div><div class="v" id="vMode">–</div></div>
+  </div>
+  <div class="relation" id="relation">–</div>
+
+  <div class="controls">
+    <button id="reset">Reset to symmetric</button>
+    <button id="demo">▶ Demo sweep</button>
+    <label><input type="checkbox" id="showMean" checked> Mean</label>
+    <label><input type="checkbox" id="showMedian" checked> Median</label>
+    <label><input type="checkbox" id="showCounts"> Frequencies</label>
+  </div>
+</main>
+
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 640, H = 400, L = 52, R = 20, T = 20, B = 130; // plot box
+  const PW = W - L - R, PH = H - T - B;
+  const BINS = 20, N = 100, LO = 0, HI = 100, BW = (HI - LO) / BINS;
+  const YMAX = 20;
+  const trackY = H - 38;
+
+  const svg = document.getElementById("chart");
+  const g = id => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const xS = v => L + (v - LO) / (HI - LO) * PW;
+  const yS = f => T + PH - f / YMAX * PH;
+
+  let skew = 0;           // target, -1..1
+  let shown = null;       // animated frequencies
+  let demoTimer = null;
+
+  // ---------- distribution ----------
+  // Split-normal: one side keeps its spread, the pulled side stretches out into a tail.
+  const SD = 12, STRETCH = 20, TIPK = 2.2;
+  // As one side stretches, the peak shifts only a little and the opposite side tightens,
+  // so very few scores spill out in the opposite direction.
+  const SHIFT = 14, SHRINK = 5.5;
+  function shapeParams(s){
+    const a = Math.abs(s);
+    const tip0 = 50 + TIPK*SD;                       // tail tip when symmetric
+    const tip = tip0 + (HI - tip0) * a;              // tail tip reaches 100 at full stretch
+    const mode = 50 - SHIFT*a;
+    const tight = SD - SHRINK*a, long = (tip - mode) / TIPK;
+    return s >= 0 ? { mode, sL: tight, sR: long }
+                  : { mode: 100 - mode, sL: long, sR: tight };
+  }
+  // Where the edge handles sit (the tips of the distribution)
+  function tips(s){ const p = shapeParams(s); return { left: p.mode - TIPK*p.sL, right: p.mode + TIPK*p.sR }; }
+  const RIGHT0 = tips(0).right, LEFT0 = tips(0).left, TIP_RANGE = tips(1).right - RIGHT0;
+  function expected(s){
+    const { mode, sL, sR } = shapeParams(s);
+    const pdf = x => { const d = x - mode, sd = d < 0 ? sL : sR; return Math.exp(-d*d/(2*sd*sd)); };
+    const out = [];
+    for (let i = 0; i < BINS; i++){
+      const x0 = LO + i*BW, m = 40, h = BW / m;
+      let sum = 0;
+      for (let j = 0; j <= m; j++) sum += (j===0||j===m?1:(j%2?4:2)) * pdf(x0 + j*h);
+      out.push(sum * h / 3);
+    }
+    const tot = out.reduce((p, c) => p + c, 0);
+    return out.map(v => v / tot * N);
+  }
+  function rounded(f){ // largest remainder so counts sum to N
+    const fl = f.map(Math.floor); let left = N - fl.reduce((p,c)=>p+c,0);
+    const order = f.map((v,i)=>[v-Math.floor(v),i]).sort((p,q)=>q[0]-p[0]);
+    for (let k=0;k<left;k++) fl[order[k][1]]++;
+    return fl;
+  }
+  function stats(c){
+    let mean = 0; c.forEach((f,i)=> mean += f * (LO + (i+0.5)*BW)); mean /= N;
+    let cf = 0, median = 0;
+    for (let i=0;i<BINS;i++){ if (cf + c[i] >= N/2){ median = LO + i*BW + (N/2 - cf)/c[i]*BW; break; } cf += c[i]; }
+    let mi = 0; c.forEach((f,i)=>{ if (f > c[mi]) mi = i; });
+    return { mean, median, modeIdx: mi };
+  }
+
+  // ---------- static drawing ----------
+  const grid = g("grid"), axes = g("axes"), barsG = g("bars"), markers = g("markers"), track = g("track");
+  for (let f = 0; f <= YMAX; f += 5){
+    el("line",{x1:L,x2:W-R,y1:yS(f),y2:yS(f),stroke:"var(--grid)","stroke-width":1},grid);
+    el("text",{x:L-8,y:yS(f)+4,"text-anchor":"end","font-size":12,fill:"var(--muted)"},axes).textContent = f;
+  }
+  el("line",{x1:L,x2:W-R,y1:yS(0),y2:yS(0),stroke:"var(--ink)","stroke-width":1.5},axes);
+  for (let i=0;i<=BINS;i+=2){
+    el("text",{x:xS(LO+i*BW),y:yS(0)+18,"text-anchor":"middle","font-size":12,fill:"var(--muted)"},axes).textContent = LO+i*BW;
+  }
+  el("text",{x:L+PW/2,y:yS(0)+38,"text-anchor":"middle","font-size":13,fill:"var(--ink)"},axes).textContent = "Test score (%)";
+  el("text",{x:14,y:T+PH/2,"text-anchor":"middle","font-size":13,fill:"var(--ink)",transform:`rotate(-90 14 ${T+PH/2})`},axes).textContent = "Frequency";
+
+  // faint outline of the symmetric starting shape, for comparison
+  const base = expected(0);
+  let ghostPts = `${xS(LO)},${yS(0)}`;
+  base.forEach((f,i)=>{ ghostPts += ` ${xS(LO+i*BW)},${yS(f)} ${xS(LO+(i+1)*BW)},${yS(f)}`; });
+  ghostPts += ` ${xS(HI)},${yS(0)}`;
+  const ghost = el("polyline",{points:ghostPts,fill:"none",stroke:"var(--muted)","stroke-width":1.5,"stroke-dasharray":"4 4",opacity:.7},grid);
+
+  const bars = [], counts = [];
+  for (let i=0;i<BINS;i++){
+    bars.push(el("rect",{x:xS(LO+i*BW)+1,width:PW/BINS-2,y:yS(0),height:0,rx:2,fill:"var(--bar)"},barsG));
+    counts.push(el("text",{x:xS(LO+(i+.5)*BW),"text-anchor":"middle","font-size":12,"font-weight":600,fill:"var(--ink)",visibility:"hidden"},barsG));
+  }
+  const meanLine = el("line",{y1:T-4,y2:yS(0),stroke:"var(--mean)","stroke-width":3},markers);
+  const meanLbl = el("text",{y:T+8,"font-size":12,"font-weight":700,fill:"var(--mean)"},markers);
+  const medLine = el("line",{y1:T-4,y2:yS(0),stroke:"var(--median)","stroke-width":3,"stroke-dasharray":"7 5"},markers);
+  const medLbl = el("text",{y:T+24,"font-size":12,"font-weight":700,fill:"var(--median)"},markers);
+  meanLbl.textContent = "Mean"; medLbl.textContent = "Median";
+
+  // edge handles sitting on the tips of the distribution
+  function edgeHandle(side){
+    const h = el("g",{class:"handle edge","data-side":side},markers);
+    el("line",{y1:yS(0),y2:yS(0)-PH*0.55,stroke:"var(--handle)","stroke-width":2,"stroke-dasharray":"3 4",opacity:.55},h);
+    el("circle",{cy:yS(0)-PH*0.28,r:24,fill:"transparent"},h);
+    el("rect",{x:-13,y:yS(0)-PH*0.28-20,width:26,height:40,rx:13,fill:"var(--handle)"},h);
+    el("text",{y:yS(0)-PH*0.28+5,"text-anchor":"middle","font-size":14,fill:"var(--card)","font-weight":700},h).textContent = side==="right"?"▶":"◀";
+    el("text",{y:yS(0)-PH*0.28-28,"text-anchor":"middle","font-size":11,fill:"var(--muted)"},h).textContent = "pull";
+    return h;
+  }
+  const rightH = edgeHandle("right"), leftH = edgeHandle("left");
+
+  // slider track
+  const tx0 = L + 30, tx1 = W - R - 30;
+  el("line",{x1:tx0,x2:tx1,y1:trackY,y2:trackY,stroke:"var(--grid)","stroke-width":8,"stroke-linecap":"round"},track);
+  el("line",{x1:(tx0+tx1)/2,x2:(tx0+tx1)/2,y1:trackY-10,y2:trackY+10,stroke:"var(--muted)","stroke-width":2},track);
+  el("text",{x:tx0,y:trackY+28,"font-size":12,fill:"var(--neg)","font-weight":600},track).textContent = "◀ Negative skew";
+  el("text",{x:(tx0+tx1)/2,y:trackY+28,"text-anchor":"middle","font-size":12,fill:"var(--muted)"},track).textContent = "Symmetric";
+  el("text",{x:tx1,y:trackY+28,"text-anchor":"end","font-size":12,fill:"var(--pos)","font-weight":600},track).textContent = "Positive skew ▶";
+  const handle = el("g",{class:"handle"},track);
+  el("circle",{r:22,fill:"transparent"},handle);
+  el("circle",{r:14,fill:"var(--handle)"},handle);
+  el("text",{y:5,"text-anchor":"middle","font-size":14,fill:"var(--card)","font-weight":700},handle).textContent = "⇔";
+
+  // ---------- update ----------
+  const badge = g("badge"), tailHint = g("tailHint");
+  function setSkew(s){ skew = Math.max(-1, Math.min(1, s)); }
+
+  function render(){
+    const target = expected(skew);
+    if (!shown) shown = target.slice();
+    shown = shown.map((v,i)=> v + (target[i]-v)*0.25);
+
+    const c = rounded(target), st = stats(c);
+    const showC = g("showCounts").checked;
+    for (let i=0;i<BINS;i++){
+      const y = yS(Math.min(shown[i], YMAX));
+      bars[i].setAttribute("y", y); bars[i].setAttribute("height", yS(0)-y);
+      bars[i].setAttribute("fill", i===st.modeIdx ? "var(--bar-mode)" : "var(--bar)");
+      counts[i].setAttribute("y", y-5); counts[i].textContent = c[i];
+      counts[i].setAttribute("visibility", showC && c[i] > 0 ? "visible" : "hidden");
+    }
+    const mx = xS(st.mean), dx = xS(st.median);
+    meanLine.setAttribute("x1",mx); meanLine.setAttribute("x2",mx);
+    medLine.setAttribute("x1",dx); medLine.setAttribute("x2",dx);
+    // labels sit on the outer side of each line so they don't collide
+    const meanRight = st.mean >= st.median;
+    meanLbl.setAttribute("x", mx + (meanRight?6:-6)); meanLbl.setAttribute("text-anchor", meanRight?"start":"end");
+    medLbl.setAttribute("x", dx + (meanRight?-6:6)); medLbl.setAttribute("text-anchor", meanRight?"end":"start");
+    const sm = g("showMean").checked, sd = g("showMedian").checked;
+    [meanLine,meanLbl].forEach(e=>e.setAttribute("visibility", sm?"visible":"hidden"));
+    [medLine,medLbl].forEach(e=>e.setAttribute("visibility", sd?"visible":"hidden"));
+
+    handle.setAttribute("transform", `translate(${tx0 + (skew+1)/2*(tx1-tx0)},${trackY})`);
+    const tp = tips(skew);
+    rightH.setAttribute("transform", `translate(${xS(Math.min(tp.right, HI))},0)`);
+    leftH.setAttribute("transform", `translate(${xS(Math.max(tp.left, LO))},0)`);
+    rightH.style.opacity = skew < -0.05 ? .35 : 1;
+    leftH.style.opacity = skew > 0.05 ? .35 : 1;
+
+    g("vMean").textContent = st.mean.toFixed(1);
+    g("vMedian").textContent = st.median.toFixed(1);
+    g("vMode").textContent = `${LO+st.modeIdx*BW}–<${LO+(st.modeIdx+1)*BW}`;
+
+    const diff = st.mean - st.median;
+    let rel;
+    if (Math.abs(skew) < 0.12){
+      badge.textContent = "Approximately symmetric"; badge.style.background = "var(--sym)";
+      tailHint.textContent = "Tails roughly balanced";
+      rel = `Mean ≈ median &nbsp;(<b>${st.mean.toFixed(1)}</b> vs <b>${st.median.toFixed(1)}</b>). Either is a fair measure of centre.`;
+    } else if (skew > 0){
+      badge.textContent = "Positively skewed"; badge.style.background = "var(--pos)";
+      tailHint.textContent = "Tail stretches to the right →";
+      rel = `Mean &gt; median &nbsp;(<b>${st.mean.toFixed(1)}</b> &gt; <b>${st.median.toFixed(1)}</b>). The long right tail drags the mean up, so the median is the better measure of centre.`;
+    } else {
+      badge.textContent = "Negatively skewed"; badge.style.background = "var(--neg)";
+      tailHint.textContent = "← Tail stretches to the left";
+      rel = `Mean &lt; median &nbsp;(<b>${st.mean.toFixed(1)}</b> &lt; <b>${st.median.toFixed(1)}</b>). The long left tail drags the mean down, so the median is the better measure of centre.`;
+    }
+    g("relation").innerHTML = rel;
+    requestAnimationFrame(render);
+  }
+
+  // ---------- dragging ----------
+  function svgX(evt){
+    const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
+    return p.matrixTransform(svg.getScreenCTM().inverse()).x;
+  }
+  // mode: "slider" | "right" | "left"
+  let dragging = false, mode = null, grabOffset = 0;
+  const dataX = px => LO + (px - L) / PW * (HI - LO);
+  function applyDrag(px){
+    if (mode === "slider"){ setSkew(((px - tx0) / (tx1 - tx0)) * 2 - 1); return; }
+    // Pulling an edge outward stretches that tail; the stretched edge tracks your finger exactly.
+    // Pull right → positive skew; keep going back left → through symmetric into negative skew.
+    setSkew(startSkew + (dataX(px) - startData) / TIP_RANGE);
+  }
+  let startSkew = 0, startData = 0;
+  svg.addEventListener("pointerdown", e => {
+    stopDemo();
+    dragging = true; svg.setPointerCapture(e.pointerId);
+    const px = svgX(e);
+    if (svgY(e) > trackY - 30){ mode = "slider"; applyDrag(px); return; }
+    mode = "edge"; startSkew = skew; startData = dataX(px);
+  });
+  function svgY(evt){ const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()).y; }
+  svg.addEventListener("pointermove", e => { if (dragging) applyDrag(svgX(e)); });
+  const end = () => dragging = false;
+  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+
+  // keyboard
+  handle.setAttribute("tabindex","0"); handle.setAttribute("role","slider");
+  handle.setAttribute("aria-label","Skew"); handle.setAttribute("aria-valuemin","-1"); handle.setAttribute("aria-valuemax","1");
+  handle.addEventListener("keydown", e => {
+    if (e.key==="ArrowRight"||e.key==="ArrowUp"){ setSkew(skew+0.05); e.preventDefault(); }
+    if (e.key==="ArrowLeft"||e.key==="ArrowDown"){ setSkew(skew-0.05); e.preventDefault(); }
+    if (e.key==="Home"){ setSkew(-1); } if (e.key==="End"){ setSkew(1); }
+  });
+
+  // ---------- buttons ----------
+  g("reset").onclick = () => { stopDemo(); setSkew(0); };
+  function stopDemo(){ if (demoTimer){ cancelAnimationFrame(demoTimer); demoTimer = null; g("demo").textContent = "▶ Demo sweep"; } }
+  g("demo").onclick = () => {
+    if (demoTimer){ stopDemo(); return; }
+    g("demo").textContent = "■ Stop";
+    const t0 = performance.now();
+    const step = t => { setSkew(Math.sin((t - t0) / 1600) * 0.95); demoTimer = requestAnimationFrame(step); };
+    demoTimer = requestAnimationFrame(step);
+  };
+
+  requestAnimationFrame(render);
+})();
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

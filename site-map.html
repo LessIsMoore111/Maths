@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Site map</title>
+<meta name="claude:search" content="A site map and registry of maths interactives: every page listed by topic with its year level, live or draft status and visit counts. A teacher uses it to see what is on the site and how much it is used. Navy and white table.">
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:15px;color:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td a{font-weight:600}
+td code{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.draft{background:var(--sun);color:#12344c;border-radius:5px;padding:1px 8px;font-weight:600}
+#sum{font-size:20px;margin:0}
+#note{margin:6px 0 0;max-width:68ch}
+@media(min-width:621px){table{table-layout:fixed}th:nth-child(1){width:38%}}
+@media(max-width:620px){.wide{display:none}th,td{padding-right:10px}}
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="index.html">← All interactives</a></nav>
+  <h1>Site map</h1>
+  <p>Every page on the site, straight from the registry.</p>
+</header>
+<main>
+  <p id="sum"></p>
+  <p id="note" class="soft"></p>
+  <div id="map"></div>
+</main>
+<script src="registry.js?v=4"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const live = PAGES.filter(p => p.status === "live").length;
+  $("sum").textContent = `${PAGES.length} pages: ${live} live, ${PAGES.length - live} draft`;
+  const on = /^[a-z0-9-]+$/i.test(SITE.counter);
+  const topics = [...new Set([...SITE.topics, ...PAGES.map(p => p.topic)])];
+  const subjectOf = p => p.subject || SITE.subjects[0].name;
+  $("map").innerHTML = SITE.subjects.map(s => topics.map(t => {
+    const items = PAGES.filter(p => p.topic === t && subjectOf(p) === s.name);
+    return items.length ? `<h2>${esc(s.name)}: ${esc(t)}</h2><table><thead><tr><th>Page</th><th>Year</th><th class="wide">Status</th><th class="wide">Added</th><th class="n">Last 7 days</th><th class="n">All time</th></tr></thead><tbody>${
+      items.map(p => `<tr><td><a href="${esc(p.folder)}/index.html">${esc(p.title)}</a><code>/${esc(p.folder)}</code></td><td>${p.years.map(esc).join(", ") || "All"}</td><td class="wide">${p.status === "live" ? "Live" : `<span class="draft">Draft</span>`}</td><td class="wide">${esc(p.added || "")}</td><td class="n" data-c="${esc(p.folder)}" data-q="?start=week">–</td><td class="n" data-c="${esc(p.folder)}" data-q="">–</td></tr>`).join("")
+    }</tbody></table>` : "";
+  }).join("")).join("");
+
+  if (!on) $("note").textContent = "Visit counting isn't switched on yet. Add your GoatCounter code to registry.js.";
+  else {
+    $("note").textContent = "One count is one browser opening a page on one day. Numbers can be up to four hours behind.";
+    let failed = 0;
+    const cells = [...document.querySelectorAll("[data-c]")];
+    Promise.all(cells.map(async td => {
+      try {
+        const r = await fetch(`https://${SITE.counter}.goatcounter.com/counter/${encodeURIComponent("/" + td.dataset.c)}.json${td.dataset.q}`);
+        if (r.status === 404) td.textContent = "0";
+        else if (r.ok) td.textContent = (await r.json()).count;
+        else throw 0;
+      } catch { failed++; }
+    })).then(() => { if (failed) $("note").textContent = "Some counts couldn't load. In GoatCounter's settings, check that “Allow adding visitor counts on your website” is ticked. Your GoatCounter dashboard always has the full numbers."; });
+  }
+}
+</script>
+</body>
+</html>

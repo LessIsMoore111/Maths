@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric Sequences</title>
+<style>:root{
+  --bg:#f7f6f2; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --grid:#e6e4de; --soft:#f1efe9;
+  --blue:#2f5fb3; --blue-soft:#dbe7fb; --orange:#d9480f; --orange-soft:#fde2cf;
+  --ok:#2b8a3e; --ok-soft:#d8f3dc; --bad:#c2255c; --bad-soft:#fbdbe6; --screen:#eef3e6; --screen-ink:#1f2b12;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#161618; --card:#1f1f22; --ink:#f2f2f4; --muted:#a0a0a8; --grid:#2e2e33; --soft:#28282c;
+    --blue:#7fa6ee; --blue-soft:#24375a; --orange:#ff8a4c; --orange-soft:#5a3520;
+    --ok:#5fcf78; --ok-soft:#1d3a24; --bad:#ff6b9a; --bad-soft:#4a1d2c; --screen:#1d2416; --screen-ink:#d7e8c4; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 12px 56px}
+h1{font-size:1.45rem;margin:0 0 2px}
+h2{font-size:1.08rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.row + .row{margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}
+input,select,button{font:inherit;color:var(--ink)}
+input[type=text],input[type=number],select{padding:7px 10px;border-radius:10px;border:1px solid var(--grid);background:var(--soft);min-width:0}
+input.num{width:110px}
+input.small{width:72px}
+input[type=range]{width:100%}
+button{padding:8px 14px;border-radius:10px;border:1px solid var(--grid);background:var(--card);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{border:none;background:transparent;padding:7px 12px;border-radius:9px;font-size:.92rem}
+.seg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.rel{font:600 1.35rem/1.5 "Cambria Math","Times New Roman",Georgia,serif;background:var(--soft);border-radius:12px;padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.rel sub,.m sub{font-size:.68em}
+.m{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:1.08em;white-space:nowrap}
+.words{font-size:1rem}
+.hl-a{background:var(--blue-soft);border-radius:5px;padding:0 4px}
+.hl-d{background:var(--orange-soft);border-radius:5px;padding:0 4px}
+.working{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:1.05rem;line-height:1.8}
+.working div{white-space:nowrap;overflow-x:auto}
+table.seqt{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
+.tablewrap{overflow-x:auto}
+table.seqt th,table.seqt td{border:1px solid var(--grid);padding:5px 9px;text-align:center;white-space:nowrap}
+table.seqt th{background:var(--soft);font-weight:600;text-align:left}
+table.seqt td.hit{background:var(--orange-soft);font-weight:700}
+.cas{background:var(--screen);color:var(--screen-ink);border-radius:10px;padding:8px 10px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;max-height:280px;overflow:auto}
+.cas div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed rgba(127,127,127,.25)}
+.cas div.hit{font-weight:800;background:rgba(217,72,15,.15)}
+.cas span:last-child{text-align:right}
+.note{font-size:.9rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
+.tag.grow{background:var(--ok)} .tag.decay{background:var(--bad)} .tag.flat{background:var(--muted)}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.98rem}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}
+.fb.bad{background:var(--bad-soft);color:var(--bad)}
+.fb.info{background:var(--soft)}
+.fb:empty{display:none}
+svg.graph{width:100%;height:auto;display:block}
+details summary{cursor:pointer;font-weight:600;margin:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){ .grid2{grid-template-columns:1fr} .rel{font-size:1.15rem} }
+.diffs{margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-variant-numeric:tabular-nums}
+.diffs .t{padding:4px 8px;border-radius:8px;background:var(--soft);font-weight:600}
+.diffs .op{font-size:.8rem;padding:0 4px}
+.diffs .op.same{color:var(--ok)} .diffs .op.diff{color:var(--bad)}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;font-size:.88rem}
+.nav a{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--blue);text-decoration:none}
+.nav span{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.nav span.on{background:var(--ink);color:var(--card);font-weight:600}
+.working div.fb{white-space:normal}
+.step b.lab{display:inline-block;min-width:4.2em}
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../recurrence-relations/">1 · Recurrence relations</a><a href="../arithmetic-sequences/">2 · Arithmetic</a><span class="on">3 · Geometric</span></div>
+  <h1>Geometric sequences</h1>
+  <p class="sub">Multiply by the same number every time: the <b>common ratio, R</b>. The points lie on a curve.</p>
+
+  <div class="card">
+    <div class="seg" id="ctx">
+      <button data-v="seq" class="on">Sequence</button>
+      <button data-v="compound">Compound interest</button>
+      <button data-v="reducing">Reducing balance</button>
+    </div>
+    <div class="row" style="margin-top:10px" id="inputs"></div>
+    <div class="fb info" id="rCalc"></div>
+    <div class="rel" id="rel"></div>
+    <div id="ruleLine" class="words"></div>
+    <div style="margin-top:6px" id="desc"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Table and graph</h2>
+      <label class="f" style="flex:1;min-width:160px">Number of terms: <b id="nLab"></b><input type="range" id="N" min="4" max="40" value="8"></label>
+    </div>
+    <div class="row" id="cmpRow"><label style="display:flex;gap:6px;align-items:center;font-size:.92rem"><input type="checkbox" id="cmp"> <span id="cmpLab"></span></label></div>
+    <div class="tablewrap" id="table" style="margin:8px 0"></div>
+    <svg class="graph" id="graph"></svg>
+    <div class="note" id="cmpNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Find a term using the rule</h2>
+    <div class="row"><label class="f">Term number n<input id="findN" class="small" type="number" value="10" min="0"></label></div>
+    <div class="working" id="findOut" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>When does it first get past a value?</h2>
+    <div class="row"><label class="f">Target value<input id="tgt" class="num" type="text" inputmode="decimal"></label></div>
+    <div class="grid2" style="margin-top:8px">
+      <div id="tgtOut"></div>
+      <div id="tgtCas"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Is it geometric?</h2>
+    <label class="f">Type some terms<input id="chk" type="text" value="2, 10, 50, 250" style="width:100%"></label>
+    <div id="chkOut" style="margin-top:8px"></div>
+  </div>
+</main>
+<script>// ---------- shared helpers ----------
+const $ = id => document.getElementById(id);
+const MINUS = "−";
+function parseNum(s){
+  s = String(s ?? "").trim().replace(/[$,\s]/g, "").replace(/−/g, "-").replace(/%$/, "");
+  if (s === "") return NaN;
+  const f = s.match(/^(-?\d*\.?\d+)\/(-?\d*\.?\d+)$/);
+  if (f) return Number(f[2]) === 0 ? NaN : Number(f[1]) / Number(f[2]);
+  return Number(s);
+}
+// general number: up to dp decimals, trailing zeros trimmed, thousands commas, real minus sign
+function fmt(v, dp = 4){
+  if (!isFinite(v)) return "–";
+  if (Math.abs(v) >= 1e12 || (Math.abs(v) > 0 && Math.abs(v) < 1e-4)) return v.toPrecision(5).replace("-", MINUS);
+  const r = Number(v.toFixed(dp));
+  const s = Math.abs(r).toLocaleString("en-AU", { maximumFractionDigits: dp });
+  return (r < 0 ? MINUS : "") + s;
+}
+function money(v){
+  if (!isFinite(v)) return "–";
+  const s = Math.abs(v).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v < -0.0049 ? MINUS : "") + "$" + s;
+}
+const S = (L, i) => `${L}<sub>${i}</sub>`;
+// a value in brackets if negative, for substitution working
+const br = s => s.startsWith(MINUS) ? `(${s})` : s;
+
+// relation HTML. type: "add" | "mul". k is signed D for add, R for mul
+function relationHTML(L, a, type, k, f = fmt){
+  const start = `${S(L,0)} = <span class="hl-a">${f(a)}</span>`;
+  let rule;
+  if (type === "add") rule = `${S(L,"n")} ${k < 0 ? MINUS : "+"} <span class="hl-d">${f(Math.abs(k))}</span>`;
+  else rule = `<span class="hl-d">${fmt(k, 6)}</span>${S(L,"n")}`;
+  return `${start}, &nbsp;${S(L,"n+1")} = ${rule}`;
+}
+
+// ---------- simple SVG scatter graph ----------
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function drawGraph(svg, series, opts = {}){
+  const W = 640, H = 380, L = 92, R = 16, T = 22, B = 56;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+  const all = series.flatMap(s => s.pts);
+  const nMax = Math.max(1, ...all.map(p => p[0]));
+  let lo = Math.min(...all.map(p => p[1])), hi = Math.max(...all.map(p => p[1]));
+  if (lo >= 0 && lo <= 0.5 * hi) lo = 0;
+  if (hi <= 0 && hi >= 0.5 * lo) hi = 0;
+  if (opts.target != null && isFinite(opts.target)){ lo = Math.min(lo, opts.target); hi = Math.max(hi, opts.target); }
+  if (hi === lo){ hi += 1; lo -= 1; }
+  const yStep = niceStep((hi - lo) / 6); lo = Math.floor(lo / yStep) * yStep; hi = Math.ceil(hi / yStep) * yStep;
+  const xS = n => L + n / nMax * (W - L - R), yS = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  for (let v = lo; v <= hi + yStep / 2; v += yStep){
+    el("line", { x1: L, x2: W - R, y1: yS(v), y2: yS(v), stroke: "var(--grid)" });
+    el("text", { x: L - 6, y: yS(v) + 4, "text-anchor": "end", "font-size": 17, fill: "var(--muted)" }, opts.money ? "$" + fmt(v, 2) : fmt(v));
+  }
+  if (lo < 0 && hi > 0) el("line", { x1: L, x2: W - R, y1: yS(0), y2: yS(0), stroke: "var(--ink)", "stroke-width": 1.2 });
+  const xStep = Math.max(1, niceStep(nMax / 10));
+  for (let n = 0; n <= nMax; n += xStep) el("text", { x: xS(n), y: H - B + 22, "text-anchor": "middle", "font-size": 17, fill: "var(--muted)" }, n);
+  el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--ink)" });
+  el("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: "var(--ink)" });
+  el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", "font-size": 17, fill: "var(--ink)" }, opts.xLabel || "n");
+  el("text", { x: L + 8, y: T - 4, "font-size": 17, fill: "var(--ink)", "font-style": "italic" }, opts.yLabel || "tₙ");
+  if (opts.target != null && isFinite(opts.target)){
+    el("line", { x1: L, x2: W - R, y1: yS(opts.target), y2: yS(opts.target), stroke: "var(--orange)", "stroke-dasharray": "6 5", "stroke-width": 1.5 });
+  }
+  const r = all.length > 60 ? 3 : all.length > 30 ? 4 : 5.5;
+  series.forEach(s => {
+    if (s.line){
+      el("polyline", { points: s.pts.map(p => `${xS(p[0])},${yS(p[1])}`).join(" "), fill: "none", stroke: s.color, "stroke-width": 1.2, "stroke-dasharray": "3 4", opacity: .6 });
+    }
+    s.pts.forEach(p => el("circle", { cx: xS(p[0]), cy: yS(p[1]), r, fill: s.color }));
+  });
+  if (series.length > 1){
+    let x = L + 14;
+    series.forEach(s => { el("circle", { cx: x, cy: T + 8, r: 6, fill: s.color }); el("text", { x: x + 10, y: T + 14, "font-size": 16, fill: "var(--ink)" }, s.name); x += 24 + s.name.length * 8.6; });
+  }
+}
+
+// ---------- CAS "ans" screen ----------
+function casHTML(rows, hitIndex = -1){
+  return `<div class="cas">${rows.map((r, i) => `<div class="${i === hitIndex ? "hit" : ""}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")}</div>`;
+}
+
+// ---------- differences / ratios strip ----------
+function diffStrip(vals, mode){
+  const tol = 1e-9;
+  const ops = [];
+  for (let i = 1; i < vals.length; i++) ops.push(mode === "diff" ? vals[i] - vals[i-1] : (vals[i-1] === 0 ? NaN : vals[i] / vals[i-1]));
+  const same = ops.length > 0 && ops.every(o => isFinite(o) && Math.abs(o - ops[0]) < tol * Math.max(1, Math.abs(ops[0])));
+  let html = `<div class="diffs">`;
+  vals.forEach((v, i) => {
+    if (i > 0){ const o = ops[i-1]; const lab = mode === "diff" ? (o < 0 ? MINUS + fmt(-o) : "+" + fmt(o)) : "×" + fmt(o, 6); html += `<span class="op ${same ? "same" : "diff"}">${lab}</span>`; }
+    html += `<span class="t">${fmt(v)}</span>`;
+  });
+  return { html: html + `</div>`, same, value: ops[0], ops };
+}
+function parseList(s){ return String(s).split(/[,;\s]+/).filter(x => x && x !== "..." && x !== "…").map(parseNum).filter(v => isFinite(v)); }
+
+function segmented(container, onChange){
+  container.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    container.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    onChange(b.dataset.v);
+  }));
+}
+
+function money2(v){ if (!isFinite(v)) return "–"; if (Math.abs(v - Math.round(v)) < 0.005) return fmt(Math.round(v), 0); return (v < -0.0049 ? MINUS : "") + Math.abs(v).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+</script>
+<script>
+(() => {
+"use strict";
+let ctx = "seq";
+const PERIODS = { 1: ["yearly", "year", "years"], 4: ["quarterly", "quarter", "quarters"], 12: ["monthly", "month", "months"] };
+const state = {
+  seq: { a: "5", R: "2" },
+  compound: { P: "6000", r: "4.2", k: "4" },
+  reducing: { P: "18500", r: "10" },
+};
+const FIELDS = {
+  seq: [["a", "Starting value, t₀"], ["R", "Common ratio, R (e.g. 3 or 1/2)"]],
+  compound: [["P", "Principal, V₀ ($)"], ["r", "Interest rate (% p.a.)"], ["k", "Compounding"]],
+  reducing: [["P", "Purchase price, V₀ ($)"], ["r", "Depreciation (% per year)"]],
+};
+function renderInputs(){
+  $("inputs").innerHTML = FIELDS[ctx].map(([k, lab]) => k === "k"
+    ? `<label class="f">${lab}<select data-k="k">${Object.entries(PERIODS).map(([v, p]) => `<option value="${v}" ${state[ctx].k == v ? "selected" : ""}>${p[0]}</option>`).join("")}</select></label>`
+    : `<label class="f">${lab}<input data-k="${k}" class="num" type="text" inputmode="decimal" value="${state[ctx][k]}"></label>`).join("");
+  $("inputs").querySelectorAll("input,select").forEach(i => i.addEventListener("input", () => { state[ctx][i.dataset.k] = i.value; update(); }));
+  $("cmpRow").style.display = ctx === "seq" ? "none" : "";
+  $("cmpLab").textContent = ctx === "compound" ? "Compare with simple interest at the same rate" : "Compare with flat rate depreciation at the same rate";
+}
+segmented($("ctx"), v => { ctx = v; renderInputs(); $("tgt").value = ""; $("cmp").checked = false; update(); });
+
+const sup = (b, e) => `${b}<sup>${e}</sup>`;
+function model(){
+  const s = state[ctx], isMoney = ctx !== "seq";
+  const m = { L: isMoney ? "V" : "t", money: isMoney, f: isMoney ? money : (v => fmt(v)), fPlain: isMoney ? money2 : (v => fmt(v)) };
+  if (ctx === "seq"){ m.a = parseNum(s.a); m.R = parseNum(s.R); m.calc = ""; m.pName = ["", "term", "applications of the rule"]; }
+  else if (ctx === "compound"){
+    m.a = parseNum(s.P); const r = parseNum(s.r), k = +s.k, rp = r / k; m.R = 1 + rp / 100; m.pName = PERIODS[k]; m.rp = rp;
+    m.calc = (k > 1 ? `Interest rate per ${m.pName[1]}: <span class="m">${fmt(r)} ÷ ${k} = ${fmt(rp, 6)}%</span><br>` : "")
+      + `Common ratio: <span class="m">R = 1 + ${fmt(rp, 6)}/100 = <b>${fmt(m.R, 8)}</b></span>. Here n counts ${m.pName[2]}.`;
+  } else {
+    m.a = parseNum(s.P); const r = parseNum(s.r); m.R = 1 - r / 100; m.pName = PERIODS[1]; m.rp = r;
+    m.calc = `Losing ${fmt(r)}% each year leaves ${fmt(100 - r)}% of the value: <span class="m">R = 1 ${MINUS} ${fmt(r)}/100 = <b>${fmt(m.R, 8)}</b></span>`;
+  }
+  m.ok = isFinite(m.a) && isFinite(m.R) && m.R > 0;
+  m.term = n => Math.pow(m.R, n) * m.a;
+  return m;
+}
+
+function update(){
+  const m = model(), L = m.L;
+  $("rCalc").innerHTML = m.calc; $("rCalc").style.display = m.calc ? "" : "none";
+  if (!m.ok){ $("rel").textContent = "Enter numbers above (R must be positive)."; return; }
+  $("rel").innerHTML = relationHTML(L, m.a, "mul", m.R, m.fPlain);
+  $("ruleLine").innerHTML = `Rule for term n: <span class="m">${S(L,"n")} = ${sup("R","n")} × ${S(L,0)}</span> &nbsp;→&nbsp; <span class="m"><b>${S(L,"n")} = ${sup(fmt(m.R, 8), "n")} × ${m.fPlain(m.a)}</b></span>`;
+  $("desc").innerHTML = m.R > 1 ? `<span class="tag grow">geometric growth</span> R &gt; 1: the values increase along a curve, faster and faster.`
+    : m.R < 1 ? `<span class="tag decay">geometric decay</span> 0 &lt; R &lt; 1: the values decrease along a curve, getting closer and closer to zero.`
+    : `<span class="tag flat">constant</span> R = 1: every term is the same.`;
+  const N = +$("N").value; $("nLab").textContent = N;
+  const vals = Array.from({ length: N }, (_, n) => m.term(n));
+  const tgt = parseNum($("tgt").value);
+  const series = [{ pts: vals.map((v, n) => [n, v]), color: m.R >= 1 ? "var(--blue)" : "var(--orange)", name: ctx === "compound" ? "compound" : ctx === "reducing" ? "reducing balance" : "" }];
+  let lin = null;
+  if ($("cmp").checked && ctx !== "seq"){
+    const D = (ctx === "compound" ? 1 : -1) * m.rp / 100 * m.a;
+    lin = Array.from({ length: N }, (_, n) => Math.max(ctx === "reducing" ? 0 : -Infinity, m.a + n * D));
+    series.push({ pts: lin.map((v, n) => [n, v]), color: "var(--muted)", name: ctx === "compound" ? "simple" : "flat rate", line: true });
+    const last = N - 1;
+    $("cmpNote").innerHTML = `After ${last} ${m.pName[2]}: ${ctx === "compound" ? "compound" : "reducing balance"} ${money(vals[last])} vs ${ctx === "compound" ? "simple" : "flat rate"} ${money(lin[last])}. ${ctx === "compound" ? "Compound interest earns interest on the interest, so it pulls ahead." : "Flat rate takes the same amount every year, so it reaches $0. Reducing balance takes a smaller amount each year and never reaches $0."}`;
+  } else $("cmpNote").innerHTML = "";
+  $("table").innerHTML = `<table class="seqt"><tr><th>n</th>${vals.map((_, n) => `<td>${n}</td>`).join("")}</tr><tr><th>${S(L,"n")}</th>${vals.map(v => `<td>${m.fPlain(v)}</td>`).join("")}</tr>${lin ? `<tr><th>${ctx === "compound" ? "simple" : "flat rate"}</th>${lin.map(v => `<td>${m.fPlain(v)}</td>`).join("")}</tr>` : ""}</table>`;
+  drawGraph($("graph"), series, { money: m.money, yLabel: `${L}ₙ`, xLabel: m.money ? `n (${m.pName[2]})` : "n", target: isFinite(tgt) ? tgt : null });
+  findTerm(m); findTarget(m, tgt);
+}
+
+function findTerm(m){
+  const n = parseInt($("findN").value), L = m.L;
+  if (!isFinite(n) || n < 0){ $("findOut").innerHTML = ""; return; }
+  const v = m.term(n);
+  let h = `<div>${S(L,"n")} = ${sup("R","n")} × ${S(L,0)}</div>
+    <div>${S(L,n)} = ${sup(fmt(m.R, 8), n)} × ${m.fPlain(m.a)}</div>
+    <div>${S(L,n)} = <b>${m.money ? money(v) : fmt(v, 6)}</b>${m.money ? ` <span class="note">(${fmt(v, 6)}… to the nearest cent)</span>` : ""}</div>`;
+  if (m.money && n >= 1){
+    const prev = m.term(n - 1), word = ctx === "compound" ? "Interest" : "Depreciation";
+    h += `<div class="fb info" style="font-family:system-ui;font-size:.95rem">
+      Total ${word.toLowerCase()} over ${n} ${n === 1 ? m.pName[1] : m.pName[2]}: ${S(L,n)} ${MINUS} ${S(L,0)} = <b>${money(Math.abs(v - m.a))}</b><br>
+      ${word} in ${m.pName[1]} ${n} only: ${S(L,n)} ${MINUS} ${S(L,n-1)} = ${money(v)} ${MINUS} ${money(prev)} = <b>${money(Math.abs(v - prev))}</b></div>`;
+  }
+  $("findOut").innerHTML = h;
+}
+
+function findTarget(m, X){
+  const L = m.L, out = $("tgtOut"), cas = $("tgtCas");
+  if (!isFinite(X)){ out.innerHTML = `<div class="note">Type a target value, e.g. ${m.fPlain(m.R > 1 ? m.a * 1.5 : m.a * 0.5)}.</div>`; cas.innerHTML = ""; return; }
+  const up = m.R > 1;
+  if (m.R === 1 || (up && X <= m.a) || (!up && X >= m.a) || (!up && X <= 0 && m.a > 0)){
+    out.innerHTML = `<div class="note">${!up && X <= 0 && m.a > 0 ? "Geometric decay gets closer and closer to 0 but never reaches it, so it never gets to " + m.fPlain(X) + "." : "It starts at " + m.fPlain(m.a) + " and moves away from " + m.fPlain(X) + ", so it never gets past it."}</div>`;
+    cas.innerHTML = ""; return;
+  }
+  let n = 0, v = m.a; const rows = [[m.fPlain(m.a), m.fPlain(m.a)]];
+  let equalAt = -1;
+  while (n < 2000){
+    const nv = v * m.R; n++;
+    if (rows.length < 80) rows.push([`${m.fPlain(v)} · ${fmt(m.R, 8)}`, m.fPlain(nv)]);
+    v = nv;
+    if (Math.abs(v - X) < 1e-9 * Math.max(1, Math.abs(X))) equalAt = n;
+    if (up ? v > X + 1e-9 * Math.abs(X) : v < X - 1e-9 * Math.abs(X)) break;
+  }
+  const unit = m.pName[2];
+  out.innerHTML = `<div class="words">Apply the rule over and over and count the steps until the value is ${up ? "more" : "less"} than ${m.f(X)}:</div>
+    <div class="working">${S(L, n-1)} = ${m.f(m.term(n-1))} &nbsp;(not yet)<br>${S(L, n)} = ${m.f(m.term(n))} &nbsp;✅</div>
+    <div class="fb info">${equalAt > 0 ? `It equals ${m.f(X)} after ${equalAt} ${unit}. ` : ""}It first ${up ? "exceeds" : "falls below"} ${m.f(X)} after <b>${n}</b> ${unit}.${m.money && ctx === "compound" && m.pName[1] !== "year" ? ` That's ${fmt(n / (m.pName[1] === "quarter" ? 4 : 12), 2)} years.` : ""}</div>
+    <div class="note">Count the number of times you multiplied by R, not the number of lines on the screen.</div>`;
+  cas.innerHTML = casHTML(rows, n < 80 ? n : -1);
+}
+
+function check(){
+  const vals = parseList($("chk").value);
+  if (vals.length < 3){ $("chkOut").innerHTML = `<div class="note">Type at least 3 terms.</div>`; return; }
+  const r = diffStrip(vals, "ratio"), d = diffStrip(vals, "diff");
+  $("chkOut").innerHTML = `<div class="note">Ratios (next ÷ current):</div>` + r.html + (r.same
+    ? `<div class="fb ok">The ratios are all <b>${fmt(r.value, 6)}</b>, so it <b>is geometric</b>: <span class="m">${relationHTML("t", vals[0], "mul", r.value)}</span></div>`
+    : `<div class="fb bad">The ratios are not all the same, so it is <b>not geometric</b>.${d.same ? ` (The differences are all ${fmt(d.value)}, so it's arithmetic.)` : ""}</div>`);
+}
+
+$("N").addEventListener("input", update);
+$("cmp").addEventListener("change", update);
+$("findN").addEventListener("input", () => findTerm(model()));
+$("tgt").addEventListener("input", update);
+$("chk").addEventListener("input", check);
+renderInputs(); update(); check();
+})();
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

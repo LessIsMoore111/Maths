@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interest calculations</title>
+<meta name="claude:search" content="Interactive General Maths practice page on loan interest, five short levels from a payday loan to a rate rise. Answer boxes light up green when correct, with formula notes, hints, show-me working and a built-in Finance Solver like a CAS calculator. A loan explorer chart shows how each year's repayments split into principal and interest. A finance maths worksheet and amortisation visualiser.">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eee9e2);--mute:light-dark(#5c5852,#a8a29a);--line:light-dark(#cfcac2,#3a3530);--brick:#c8371e;--blue:light-dark(#2b59c3,#6d93ea);--pale:light-dark(#efc1b6,#6b3a30);--note:light-dark(#1f4fb5,#9db8f5);--noteBg:light-dark(#e8eefb,#18213a);--ok:light-dark(#d6f0dc,#173d22);--okInk:light-dark(#0b5d1e,#8fe0a4);--close:light-dark(#fbe7b5,#4a3a10);--closeInk:light-dark(#7a4f01,#f3cf73);--no:light-dark(#f6d2cc,#4a1d17);--noInk:light-dark(#a50e0e,#f2a093)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:28px 0 22px}
+header .wrap{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+header p{margin:8px 0 0;max-width:62ch;opacity:.8}
+.score{display:grid;gap:8px;min-width:240px}
+.score b{font-size:28px}
+.bar{height:12px;background:color-mix(in srgb,var(--bg) 25%,transparent);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#34a853;transition:width .4s}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+header button{border-color:var(--bg);color:var(--bg)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:8px 18px}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--panel)}
+nav a.done{background:var(--ok);color:var(--okInk);border-color:transparent}
+@media(min-width:900px){html{scroll-padding-top:72px}}
+</style>
+<header><div class="wrap">
+  <div>
+    <h1>Interest calculations</h1>
+    <p>Type your answer and press Enter. Green is correct, amber is close (usually rounding), red is not yet. Enter amounts as positive numbers.</p>
+  </div>
+  <div class="score">
+    <div><b id="scoreTxt">0 / 10</b> correct</div>
+    <div class="bar"><i id="scoreBar"></i></div>
+    <div class="hbtns"><button id="newNums" type="button">New numbers</button><button id="fsOpen2" type="button">Finance Solver</button></div>
+  </div>
+</div></header>
+<nav><div class="wrap" id="nav"></div></nav>
+
+<style>
+main{padding:26px 0 40px}
+.level{margin:0 0 34px}
+.lvhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:14px}
+.lvhead h2{font-size:clamp(22px,3vw,30px);font-weight:800}
+.lvhead span{font-weight:700;color:var(--mute)}
+.level.done .lvhead{border-color:#34a853}.level.done .lvhead span{color:var(--okInk)}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 16px;overflow:hidden}
+.qtext{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:16px 18px 12px}
+.qn{font-weight:800;font-size:22px;color:var(--brick)}
+.qtext p{margin:0;font-size:17px;max-width:75ch}
+.notes{margin:0 18px 14px;padding:10px 14px;background:var(--noteBg);color:var(--note);border-left:4px solid var(--note);border-radius:0 6px 6px 0;font-size:15px}
+.notes div{margin:2px 0}
+.notes b{font-weight:700}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.qbtns button{min-height:36px;font-size:14px;border-color:var(--blue);color:var(--blue)}
+.part{display:grid;grid-template-columns:2.2em minmax(0,1fr) 170px;gap:8px 12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
+.lab{color:var(--mute);font-weight:700}
+.inbox{display:flex;align-items:center;border:2px solid var(--line);border-radius:6px;background:var(--panel);transition:background .25s,border-color .25s}
+.inbox span{padding:0 0 0 10px;color:var(--mute)}
+.inbox input{width:100%;font:inherit;font-size:16px;border:0;background:transparent;color:inherit;padding:9px 10px;text-align:right}
+.inbox input:focus{outline:none}
+.inbox:focus-within{border-color:var(--ink)}
+.part.ok .inbox{background:var(--ok);border-color:#34a853}
+.part.close .inbox{background:var(--close);border-color:#e0a800}
+.part.no .inbox{background:var(--no);border-color:var(--brick)}
+.part.ok .lab{color:var(--okInk)}
+.tools{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools button{min-height:34px;font-size:13px;padding:0 12px;border-color:var(--line)}
+.fb{font-size:14px;font-weight:600}
+.part.ok .fb{color:var(--okInk)}.part.close .fb{color:var(--closeInk)}.part.no .fb{color:var(--noInk)}
+.reveal{grid-column:2/-1;font-size:14px;background:var(--bg);border-radius:6px;padding:8px 12px;display:none}
+.reveal.on{display:block}
+@media(max-width:600px){.part{grid-template-columns:2em minmax(0,1fr)}.inbox{grid-column:2}.qtext{gap:10px}}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+#explorer{background:var(--panel);border-top:3px solid var(--ink);padding:30px 0 90px}
+#explorer h2{font-size:clamp(26px,4vw,40px);font-weight:800}
+.sub{color:var(--mute);margin:6px 0 0;max-width:80ch}
+.exgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;margin-top:18px}
+@media(max-width:800px){.exgrid{grid-template-columns:minmax(0,1fr)}}
+.inputs{display:grid;gap:10px;align-content:start}
+.inputs label{display:grid;gap:3px;font-size:14px;font-weight:600}
+.inputs input,.inputs select{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.fig{border-left:4px solid var(--ink);padding:2px 10px}
+.fig b{display:block;font-size:22px}
+.fig small{color:var(--mute)}
+.fig.hl{border-color:var(--brick)}.fig.hl b{color:var(--brick)}
+svg{display:block;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:6px 0 16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.foot{font-size:13px;color:var(--mute);margin-top:18px}
+</style>
+<section id="explorer"><div class="wrap">
+  <h2>Loan explorer: where do the repayments go?</h2>
+  <p class="sub">Early repayments are mostly interest. Change the loan, or press "See it" on a question, and watch the split change. The highlighted years show interest paid over part of the loan.</p>
+  <div class="exgrid">
+    <div class="inputs">
+      <label>Amount borrowed ($)<input id="ex-pv" type="number" min="1" step="1000" value="500000"></label>
+      <label>Interest rate (% p.a.)<input id="ex-rate" type="number" min="0.01" step="0.05" value="6"></label>
+      <label>Term (years)<input id="ex-yrs" type="number" min="1" max="40" step="1" value="25"></label>
+      <label>Repayments per year<select id="ex-ppy"><option>12</option><option>26</option><option>52</option></select></label>
+      <label>Highlight from year<input id="ex-a" type="number" min="1" max="40" value="1"></label>
+      <label>Highlight to year<input id="ex-b" type="number" min="1" max="40" value="5"></label>
+    </div>
+    <div>
+      <div class="figs" id="figs"></div>
+      <h3>Each year's repayments</h3>
+      <div class="legend"><span><i style="background:var(--blue)"></i>Principal repaid</span><span><i style="background:var(--brick)"></i>Interest, highlighted years</span><span><i style="background:var(--pale)"></i>Interest, other years</span></div>
+      <svg id="bars" height="300" role="img" aria-label="Stacked bars of principal and interest for each year"></svg>
+      <h3 style="margin-top:22px">Balance owing vs interest paid so far</h3>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Balance owing</span><span><i style="background:var(--brick)"></i>Interest paid so far</span></div>
+      <svg id="lines" height="240" role="img" aria-label="Line chart of balance owing and cumulative interest"></svg>
+    </div>
+  </div>
+  <p class="foot">Payday loan fees in Level 1 are the legal maximum for Australian small amount credit contracts: a 20% establishment fee and 4% per month of the amount borrowed. Kwik Kash Kevin is made up.</p>
+</div></section>
+
+<style>
+.fsfab{position:fixed;right:16px;bottom:16px;z-index:20;background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 4px 14px #0004}
+#fs{position:fixed;right:16px;bottom:72px;z-index:21;width:330px;max-height:calc(100vh - 100px);overflow:auto;background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px #0005}
+#fs[hidden]{display:none}
+.fshead{display:flex;justify-content:space-between;align-items:center}
+.fshead b{font-size:18px}
+.fshead button{min-height:36px;padding:0 12px;border-color:var(--line)}
+.fsnote{font-size:13px;color:var(--note);margin:4px 0 10px}
+.fsrow{display:grid;grid-template-columns:3.4em minmax(0,1fr) 72px;gap:8px;align-items:center;margin-bottom:6px}
+.fsrow label{font-weight:700}
+.fsrow input{font:inherit;font-size:16px;padding:7px 9px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right;min-height:40px;transition:background .4s}
+.fsrow input.got{background:var(--noteBg);border-color:var(--note)}
+.fsrow button{min-height:40px;padding:0;font-size:14px;border-color:var(--note);color:var(--note)}
+#fsMsg{font-size:13px;color:var(--noInk);min-height:1.2em;margin:4px 0}
+@media(max-width:600px){#fs{left:8px;right:8px;width:auto;bottom:68px;max-height:52vh;padding:10px 12px}.fsnote{display:none}.fsrow{margin-bottom:4px}}
+</style>
+<button id="fsOpen" class="fsfab" type="button" aria-expanded="false" aria-controls="fs">Finance Solver</button>
+<aside id="fs" hidden aria-label="Finance Solver">
+  <div class="fshead"><b>Finance Solver</b><button id="fsClose" type="button">Close</button></div>
+  <p class="fsnote">Money you receive is +, money you pay out is −. Fill in what you know, then press Solve beside the one you want.</p>
+  <div id="fsRows"></div>
+  <div id="fsMsg" aria-live="polite"></div>
+  <button id="fsClear" type="button" style="min-height:36px;font-size:14px;border-color:var(--line)">Clear</button>
+</aside>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const money = x => x.toLocaleString('en-AU',{style:'currency',currency:'AUD'});
+const m0 = x => x.toLocaleString('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0});
+const r2 = x => Math.round(x*100)/100;
+const pc = x => x.toFixed(2)+'% p.a.';
+
+// ---- finance maths ----
+const pmt = (i,N,pv) => pv*i/(1-Math.pow(1+i,-N));
+const bal = (i,k,pay,pv) => { const g=Math.pow(1+i,k); return pv*g - pay*(g-1)/i; };
+const nper = (i,pay,pv) => -Math.log(1-pv*i/pay)/Math.log(1+i);
+const intBetween = (i,pay,pv,a,b) => (b-a+1)*pay - (bal(i,a-1,pay,pv)-bal(i,b,pay,pv));
+const rateOf = (N,pay,pv) => { let lo=1e-7,hi=2; for(let t=0;t<200;t++){const m=(lo+hi)/2; (pv - pay*(1-Math.pow(1+m,-N))/m > 0) ? hi=m : lo=m;} return lo; };
+const frac = x => x-Math.floor(x);
+
+// ---- random numbers ----
+const pick = (a,b,s) => +(a + s*Math.floor(Math.random()*(Math.round((b-a)/s)+1))).toFixed(4);
+function makeNumbers(){
+  const n = {};
+  n.q1_pv=pick(500,2000,100); n.q1_m=pick(6,12,1); n.q1_pmt=r2(n.q1_pv*(1.2+.04*n.q1_m)/n.q1_m);
+  n.q2_pv=pick(15000,45000,1000); n.q2_rate=pick(6,11,.1); n.q2_yrs=pick(3,7,1);
+  for(let t=0;t<500;t++){const pv=pick(2000,6000,250),rate=pick(8,16,.5),pay=pick(150,400,10),i=rate/1200;
+    if(pay<=pv*i*1.5)continue; const N=nper(i,pay,pv); if(N<10||N>40||frac(N)<.1||frac(N)>.9)continue;
+    Object.assign(n,{q3_pv:pv,q3_rate:rate,q3_pmt:pay}); break;}
+  n.q4_pv=pick(400000,750000,5000); n.q4_rate=pick(5,7.5,.05); n.q4_pmt=r2(pmt(n.q4_rate/1200,240,n.q4_pv));
+  n.q5_pv=pick(350000,700000,5000); n.q5_rate=pick(5,7.5,.05); n.q5_year=pick(5,20,1); n.q5_pmt=r2(pmt(n.q5_rate/1200,300,n.q5_pv));
+  n.q6_pv=pick(400000,800000,10000); n.q6_r1=pick(5,6.5,.05); n.q6_r2=+(n.q6_r1+pick(.5,2,.25)).toFixed(2); n.q6_pmt=r2(pmt(n.q6_r1/1200,300,n.q6_pv));
+  return n;
+}
+
+// ---- questions: ans returns accepted values (first one is shown by "Show me") ----
+const L = [
+ {t:'Level 1 · Set repayments', qs:[
+  {n:1, text:n=>`Dazza's phone screen is cracked again, so he borrows ${m0(n.q1_pv)} from Kwik Kash Kevin's Loans-R-Us. Kevin wants ${money(n.q1_pmt)} a month for ${n.q1_m} months.`,
+   notes:['<b>Total repaid</b> = repayment × number of repayments','<b>Interest</b> (and fees) = total repaid − amount borrowed','Payday lenders can legally charge a 20% set-up fee plus 4% of the amount borrowed every month.'],
+   parts:[
+   {p:'How much does Dazza repay altogether?', ans:n=>[n.q1_pmt*n.q1_m], tol:.01, hint:'repayment × number of months', show:n=>`${money(n.q1_pmt)} × ${n.q1_m} = ${money(n.q1_pmt*n.q1_m)}`},
+   {p:'How much more than he borrowed does he pay back?', ans:n=>[n.q1_pmt*n.q1_m-n.q1_pv], tol:.01, hint:'total repaid − amount borrowed',
+    win:n=>`Correct. That's like an interest rate of ${Math.round(rateOf(n.q1_m,n.q1_pmt,n.q1_pv)*1200)}% p.a. A home loan is about 6%.`,
+    show:n=>`${money(n.q1_pmt*n.q1_m)} − ${m0(n.q1_pv)} = ${money(n.q1_pmt*n.q1_m-n.q1_pv)}`},
+  ]}]},
+ {t:'Level 2 · Find the repayment, then the interest', qs:[
+  {n:2, see:n=>[n.q2_pv,n.q2_rate,n.q2_yrs,12,1,n.q2_yrs], text:n=>`Jordan takes out a car loan of ${m0(n.q2_pv)} at ${pc(n.q2_rate)}, compounding monthly. It is repaid with equal monthly repayments over ${n.q2_yrs} years.`,
+   notes:['<b>Finance Solver:</b> N = years × 12, I% = rate, PV = + amount borrowed, FV = 0, PpY = CpY = 12, solve PMT','<b>Interest</b> = N × PMT − PV  (round PMT to the cent first)'],
+   parts:[
+   {p:'Monthly repayment (nearest cent)', ans:n=>[pmt(n.q2_rate/1200,n.q2_yrs*12,n.q2_pv)], tol:.01, hint:'N = 12 × years, FV = 0, solve for PMT', show:n=>`N = ${n.q2_yrs*12}, I% = ${n.q2_rate}, PV = ${n.q2_pv}, FV = 0 → PMT = −${r2(pmt(n.q2_rate/1200,n.q2_yrs*12,n.q2_pv))}`},
+   {p:'Total interest over the life of the loan (nearest cent)', ans:n=>{const p=pmt(n.q2_rate/1200,n.q2_yrs*12,n.q2_pv),N=n.q2_yrs*12;return[r2(p)*N-n.q2_pv,p*N-n.q2_pv]}, tol:.05, hint:'number of repayments × repayment − amount borrowed', show:n=>{const p=r2(pmt(n.q2_rate/1200,n.q2_yrs*12,n.q2_pv)),N=n.q2_yrs*12;return `${N} × ${money(p)} − ${m0(n.q2_pv)} = ${money(N*p-n.q2_pv)}`}},
+  ]}]},
+ {t:'Level 3 · The last repayment is different', qs:[
+  {n:3, text:n=>`Ava borrows ${m0(n.q3_pv)} at ${pc(n.q3_rate)}, compounding monthly. She repays ${money(n.q3_pmt)} per month until the loan is paid off. Her last repayment is smaller than the rest.`,
+   notes:['Solve for <b>N</b>. It won\'t be a whole number: the whole-number part is how many <b>full repayments</b> she makes.','<b>Final repayment</b> = balance after the full repayments × (1 + r ÷ 1200)','<b>Interest</b> = full repayments × PMT + final repayment − amount borrowed'],
+   parts:[
+   {p:'Value of the final, smaller repayment (nearest cent)', ans:n=>{const i=n.q3_rate/1200,k=Math.floor(nper(i,n.q3_pmt,n.q3_pv));return[bal(i,k,n.q3_pmt,n.q3_pv)*(1+i)]}, tol:.02, hint:'find N, then the balance after the full repayments, then add one month of interest', show:n=>{const i=n.q3_rate/1200,N=nper(i,n.q3_pmt,n.q3_pv),k=Math.floor(N),b=bal(i,k,n.q3_pmt,n.q3_pv);return `N = ${N.toFixed(3)} → ${k} full repayments. Balance after ${k} = ${money(b)}; × (1 + ${n.q3_rate}/1200) = ${money(b*(1+i))}`}},
+   {p:'Total interest paid (nearest cent)', ans:n=>{const i=n.q3_rate/1200,k=Math.floor(nper(i,n.q3_pmt,n.q3_pv));return[k*n.q3_pmt+bal(i,k,n.q3_pmt,n.q3_pv)*(1+i)-n.q3_pv]}, tol:.05, hint:'full repayments × amount + final repayment − amount borrowed', show:n=>{const i=n.q3_rate/1200,k=Math.floor(nper(i,n.q3_pmt,n.q3_pv)),f=bal(i,k,n.q3_pmt,n.q3_pv)*(1+i);return `${k} × ${money(n.q3_pmt)} + ${money(f)} − ${m0(n.q3_pv)} = ${money(k*n.q3_pmt+f-n.q3_pv)}`}},
+  ]}]},
+ {t:'Level 4 · Interest over part of a loan', qs:[
+  {n:4, see:n=>[n.q4_pv,n.q4_rate,20,12,1,5], text:n=>`The Nguyens borrow ${m0(n.q4_pv)} for a house at ${pc(n.q4_rate)}, compounding monthly, over 20 years. Their monthly repayment is ${money(n.q4_pmt)}.`,
+   notes:['<b>Balance after 5 years:</b> N = 60, PMT = − repayment, solve FV','<b>Principal repaid</b> = amount borrowed − balance','<b>Interest in 5 years</b> = 60 × PMT − principal repaid'],
+   parts:[
+   {p:'Balance owing after 5 years (nearest cent)', ans:n=>{const i=n.q4_rate/1200;return[bal(i,60,n.q4_pmt,n.q4_pv),bal(i,60,pmt(i,240,n.q4_pv),n.q4_pv)]}, tol:.05, hint:'N = 60 with their repayment, solve for FV', show:n=>`N = 60, I% = ${n.q4_rate}, PV = ${n.q4_pv}, PMT = −${n.q4_pmt} → FV = −${r2(bal(n.q4_rate/1200,60,n.q4_pmt,n.q4_pv))}`},
+   {p:'Interest paid in the first 5 years (nearest dollar)', ans:n=>{const i=n.q4_rate/1200;return[60*n.q4_pmt-(n.q4_pv-bal(i,60,n.q4_pmt,n.q4_pv)),intBetween(i,pmt(i,240,n.q4_pv),n.q4_pv,1,60)]}, tol:1, hint:'60 × repayment − (amount borrowed − balance after 5 years)', show:n=>{const b=bal(n.q4_rate/1200,60,n.q4_pmt,n.q4_pv);return `60 × ${money(n.q4_pmt)} − (${m0(n.q4_pv)} − ${money(b)}) = ${m0(60*n.q4_pmt-(n.q4_pv-b))}`}},
+  ]}]},
+ {t:'Level 5 · Challenge', qs:[
+  {n:5, see:n=>[n.q5_pv,n.q5_rate,25,12,n.q5_year,n.q5_year], text:n=>`A ${m0(n.q5_pv)} home loan at ${pc(n.q5_rate)}, compounding monthly, is repaid at ${money(n.q5_pmt)} a month over 25 years.`,
+   notes:[n=>`Find the balance at the <b>start</b> of year ${n.q5_year} (N = ${12*(n.q5_year-1)}) and at the <b>end</b> (N = ${12*n.q5_year}).`,'<b>Interest in that year</b> = 12 × PMT − (start balance − end balance)'],
+   parts:[
+   {p:n=>`Interest paid during year ${n.q5_year} only (nearest dollar)`, ans:n=>{const i=n.q5_rate/1200,y=n.q5_year;return[intBetween(i,n.q5_pmt,n.q5_pv,(y-1)*12+1,y*12),intBetween(i,pmt(i,300,n.q5_pv),n.q5_pv,(y-1)*12+1,y*12)]}, tol:1, hint:'two Finance Solver runs: one for the start of the year, one for the end', show:n=>{const i=n.q5_rate/1200,y=n.q5_year,a=bal(i,(y-1)*12,n.q5_pmt,n.q5_pv),b=bal(i,y*12,n.q5_pmt,n.q5_pv);return `Start ${money(a)}, end ${money(b)}. 12 × ${money(n.q5_pmt)} − (${money(a)} − ${money(b)}) = ${m0(12*n.q5_pmt-(a-b))}`}},
+  ]},
+  {n:6, text:n=>`Mia borrows ${m0(n.q6_pv)} over 25 years at ${pc(n.q6_r1)}, compounding monthly, repaying ${money(n.q6_pmt)} a month. After exactly 5 years the rate rises to ${pc(n.q6_r2)}. Her repayment changes so the loan still finishes on time.`,
+   notes:['<b>Step 1:</b> balance after 5 years at the old rate (N = 60, solve FV)','<b>Step 2:</b> that balance is the new PV. N = 240 (20 years left), new rate, solve PMT'],
+   parts:[
+   {p:'New monthly repayment (nearest cent)', ans:n=>{const i=n.q6_r1/1200,j=n.q6_r2/1200;return[pmt(j,240,bal(i,60,n.q6_pmt,n.q6_pv)),pmt(j,240,r2(bal(i,60,n.q6_pmt,n.q6_pv))),pmt(j,240,bal(i,60,pmt(i,300,n.q6_pv),n.q6_pv))]}, tol:.02, hint:'the balance after 5 years becomes the PV for the last 20 years', show:n=>{const i=n.q6_r1/1200,j=n.q6_r2/1200,b=bal(i,60,n.q6_pmt,n.q6_pv);return `Balance after 5 years = ${money(b)}. N = 240, I% = ${n.q6_r2}, PV = ${r2(b)}, FV = 0 → PMT = −${r2(pmt(j,240,b))}`}},
+  ]}]},
+];
+
+// ---- state ----
+let S = {v:2, nums:null, ans:{}, fs:{}};
+const parts = [];
+L.forEach((lv,li)=>lv.qs.forEach(q=>q.parts.forEach((P,pi)=>parts.push({id:`q${q.n}${'ab'[pi]}`,li,q,P}))));
+const byId = Object.fromEntries(parts.map(x=>[x.id,x]));
+const val = (f,n) => typeof f==='function' ? f(n) : f;
+const fmtShow = (P,v) => P.f==='int' ? String(v) : money(v);
+
+function grade(x){
+  const el = $(x.id).closest('.part'), raw = $(x.id).value.trim(), fb = el.querySelector('.fb');
+  el.classList.remove('ok','close','no');
+  if(!raw){ fb.textContent=''; return; }
+  const v = Math.abs(Number(raw.replace(/[$,%\s]/g,'')));
+  if(!isFinite(v)){ el.classList.add('no'); fb.textContent='Type a number'; return; }
+  const acc = x.P.ans(S.nums), tol = x.P.tol + 1e-6;
+  if(acc.some(a=>Math.abs(v-a)<=tol)){ el.classList.add('ok'); fb.textContent = x.P.win ? val(x.P.win,S.nums) : 'Correct'; return; }
+  if(Math.abs(v-acc[0]) <= .02*Math.abs(acc[0])){ el.classList.add('close'); fb.textContent='Close. Check your rounding or the last step.'; return; }
+  el.classList.add('no'); fb.textContent='Not yet. Try a hint.';
+}
+
+function score(){
+  let tot=0; const per=L.map(()=>[0,0]);
+  parts.forEach(x=>{const ok=$(x.id).closest('.part').classList.contains('ok'); per[x.li][1]++; if(ok){per[x.li][0]++;tot++;}});
+  $('scoreTxt').textContent = `${tot} / ${parts.length}`;
+  $('scoreBar').style.width = (100*tot/parts.length)+'%';
+  per.forEach(([a,b],i)=>{ $('lv'+i).classList.toggle('done',a===b); $('lvc'+i).textContent=`${a} / ${b}`; $('nav'+i).classList.toggle('done',a===b); });
+}
+
+function render(){
+  const n = S.nums;
+  $('nav').innerHTML = L.map((lv,i)=>`<a id="nav${i}" href="#level-${i+1}">Level ${i+1}</a>`).join('');
+  $('main').innerHTML = L.map((lv,li)=>`
+   <section class="level" id="lv${li}"><a id="level-${li+1}"></a>
+    <div class="lvhead"><h2>${lv.t}</h2><span id="lvc${li}"></span></div>
+    ${lv.qs.map(q=>`<article class="q">
+      <div class="qtext"><div class="qn">Q${q.n}</div><div><p>${q.text(n)}</p>
+        <div class="qbtns"><button type="button" data-fs="1">Open Finance Solver</button>${q.see?`<button type="button" data-see="${q.n}">See it in the loan explorer ↓</button>`:''}</div></div></div>
+      <div class="notes">${q.notes.map(t=>`<div>${val(t,n)}</div>`).join('')}</div>
+      ${q.parts.map((P,pi)=>{const id=`q${q.n}${'ab'[pi]}`;return `<div class="part">
+        <div class="lab">(${'ab'[pi]})</div>
+        <label for="${id}">${val(P.p,n)}</label>
+        <div class="inbox">${P.f==='int'?'':'<span>$</span>'}<input id="${id}" inputmode="decimal" autocomplete="off"></div>
+        <div class="tools"><button type="button" data-hint="${id}">Hint</button><button type="button" data-show="${id}">Show me</button><span class="fb" aria-live="polite"></span></div>
+        <div class="reveal" id="rv-${id}"></div>
+      </div>`}).join('')}
+    </article>`).join('')}
+   </section>`).join('');
+  parts.forEach(x=>{ if(S.ans[x.id]) { $(x.id).value=S.ans[x.id]; grade(x); } });
+  score();
+}
+
+$('main').addEventListener('input',e=>{const x=byId[e.target.id]; if(!x)return; S.ans[x.id]=e.target.value; const el=e.target.closest('.part'); el.classList.remove('ok','close','no'); el.querySelector('.fb').textContent='';});
+$('main').addEventListener('change',e=>{const x=byId[e.target.id]; if(x){grade(x);score();}});
+$('main').addEventListener('keydown',e=>{const x=byId[e.target.id]; if(x&&e.key==='Enter'){grade(x);score(); const i=parts.indexOf(x); if(parts[i+1]&&$(x.id).closest('.part').classList.contains('ok'))$(parts[i+1].id).focus();}});
+$('main').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.hint){const x=byId[b.dataset.hint],r=$('rv-'+x.id); r.textContent='Hint: '+x.P.hint; r.classList.add('on');}
+  if(b.dataset.show){const x=byId[b.dataset.show],r=$('rv-'+x.id); r.textContent=x.P.show(S.nums)+'   →   '+fmtShow(x.P,x.P.ans(S.nums)[0]); r.classList.add('on');}
+  if(b.dataset.fs) openFS(true);
+  if(b.dataset.see){const q=L.flatMap(l=>l.qs).find(q=>q.n==b.dataset.see),v=q.see(S.nums); ['pv','rate','yrs','ppy','a','b'].forEach((k,i)=>$('ex-'+k).value=v[i]); draw(); $('explorer').scrollIntoView({behavior:'smooth'});}
+});
+$('newNums').addEventListener('click',()=>{S={v:2,nums:makeNumbers(),ans:{},fs:S.fs};render();scrollTo({top:0,behavior:'smooth'});});
+
+// ---- Finance Solver (end-mode payments, like the CAS) ----
+const FS = [['N','N'],['I','I%'],['PV','PV'],['PMT','PMT'],['FV','FV'],['PpY','PpY'],['CpY','CpY']];
+$('fsRows').innerHTML = FS.map(([k,l])=>`<div class="fsrow"><label for="fs-${k}">${l}</label><input id="fs-${k}" inputmode="decimal" autocomplete="off">${k==='PpY'||k==='CpY'?'<span></span>':`<button type="button" data-solve="${k}">Solve</button>`}</div>`).join('');
+function openFS(on){ $('fs').hidden=!on; $('fsOpen').setAttribute('aria-expanded',on); if(on) $('fs-N').focus(); }
+$('fsOpen').addEventListener('click',()=>openFS($('fs').hidden));
+$('fsOpen2').addEventListener('click',()=>openFS(true));
+$('fsClose').addEventListener('click',()=>openFS(false));
+$('fsClear').addEventListener('click',()=>{FS.forEach(([k])=>{if(k!=='PpY'&&k!=='CpY')$('fs-'+k).value='';}); S.fs={PpY:$('fs-PpY').value,CpY:$('fs-CpY').value}; $('fsMsg').textContent='';});
+$('fs').addEventListener('input',e=>{ if(e.target.id.startsWith('fs-')){ S.fs[e.target.id.slice(3)]=e.target.value; e.target.classList.remove('got'); }});
+const tvmF = (i,N,PV,PMT,FV) => Math.abs(i)<1e-12 ? PV+PMT*N+FV : PV*Math.pow(1+i,N)+PMT*(Math.pow(1+i,N)-1)/i+FV;
+$('fs').addEventListener('click',e=>{
+  const k=e.target.dataset?.solve; if(!k) return;
+  const v={}; FS.forEach(([x])=>v[x]=parseFloat(String($('fs-'+x).value).replace(/[$,\s]/g,'')));
+  const P=v.PpY>0?v.PpY:12, C=v.CpY>0?v.CpY:P;
+  const need=['N','I','PV','PMT','FV'].filter(x=>x!==k&&!isFinite(v[x]));
+  if(need.length){ $('fsMsg').textContent='Fill in '+need.join(', ')+' first (use 0 if there is none).'; return; }
+  const i = k==='I' ? 0 : Math.pow(1+v.I/100/C, C/P)-1;
+  let r = NaN;
+  if(k==='FV') r = Math.abs(i)<1e-12 ? -(v.PV+v.PMT*v.N) : -(v.PV*Math.pow(1+i,v.N)+v.PMT*(Math.pow(1+i,v.N)-1)/i);
+  if(k==='PMT') r = Math.abs(i)<1e-12 ? -(v.PV+v.FV)/v.N : -(v.PV*Math.pow(1+i,v.N)+v.FV)*i/(Math.pow(1+i,v.N)-1);
+  if(k==='PV') r = Math.abs(i)<1e-12 ? -(v.FV+v.PMT*v.N) : -(v.FV+v.PMT*(Math.pow(1+i,v.N)-1)/i)/Math.pow(1+i,v.N);
+  if(k==='N'){ if(Math.abs(i)<1e-12) r=-(v.PV+v.FV)/v.PMT; else { const g=(v.PMT-v.FV*i)/(v.PMT+v.PV*i); r = g>0 ? Math.log(g)/Math.log(1+i) : NaN; } }
+  if(k==='I'){
+    const f=x=>tvmF(x,v.N,v.PV,v.PMT,v.FV); let lo=NaN,hi=NaN,prev=1e-9;
+    for(let t=1;t<=240;t++){const x=1e-9*Math.pow(10,t*10/240); if(Math.sign(f(prev))!==Math.sign(f(x))){lo=prev;hi=x;break;} prev=x;}
+    if(isFinite(lo)){ for(let t=0;t<200;t++){const m=(lo+hi)/2; Math.sign(f(m))===Math.sign(f(lo))?lo=m:hi=m;} r=100*C*(Math.pow(1+(lo+hi)/2,P/C)-1); }
+  }
+  if(!isFinite(r)){ $('fsMsg').textContent='No answer with those values. Check the + and − signs.'; return; }
+  const out = k==='N'||k==='I' ? String(+r.toFixed(4)) : r.toFixed(2);
+  const el=$('fs-'+k); el.value=out; S.fs[k]=out; el.classList.add('got'); $('fsMsg').textContent='';
+});
+function fillFS(){ FS.forEach(([k])=>{ $('fs-'+k).value = S.fs[k] ?? (k==='PpY'||k==='CpY' ? '12' : ''); }); }
+
+// ---- loan explorer ----
+const css = v => getComputedStyle(document.body).getPropertyValue(v).trim() || '#888';
+const nice = x => { const p=Math.pow(10,Math.floor(Math.log10(x))), m=x/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; };
+function draw(){
+  const pv=+$('ex-pv').value||1, rate=+$('ex-rate').value||.01, Y=Math.min(40,Math.max(1,Math.round(+$('ex-yrs').value||1))), ppy=+$('ex-ppy').value, A=+$('ex-a').value, B=+$('ex-b').value;
+  const i=rate/100/ppy, N=Y*ppy, p=pmt(i,N,pv), rows=[];
+  let cum=0;
+  for(let y=1;y<=Y;y++){const int=intBetween(i,p,pv,(y-1)*ppy+1,y*ppy),pr=ppy*p-int; cum+=int; rows.push({y,int,pr,bal:Math.max(0,bal(i,y*ppy,p,pv)),cum,hl:y>=A&&y<=B});}
+  const tot=p*N-pv, win=rows.filter(r=>r.hl).reduce((s,r)=>s+r.int,0);
+  const per = ppy===12?'month':ppy===26?'fortnight':'week';
+  $('figs').innerHTML=[[money(p),`repayment each ${per}`],[m0(p*N),'total repaid'],[m0(tot),'total interest'],[m0(win),`interest in years ${A}–${B}`,1]].map(([v,l,h])=>`<div class="fig${h?' hl':''}"><b>${v}</b><small>${l}</small></div>`).join('');
+
+  const blue=css('--blue'),brick=css('--brick'),pale=css('--pale'),ink=css('--ink'),mute=css('--mute'),line=css('--line');
+  const sb=$('bars'),W=sb.clientWidth||600,H=300,l=70,r=8,t=10,bt=28,step=nice(ppy*p/4),max=step*Math.ceil(ppy*p/step),bw=(W-l-r)/Y;
+  const yv=v=>t+(H-t-bt)*(1-v/max);
+  let s='';
+  for(let v=0;v<=max+1e-6;v+=step) s+=`<line x1="${l}" x2="${W-r}" y1="${yv(v)}" y2="${yv(v)}" stroke="${line}"/><text x="${l-6}" y="${yv(v)+4}" text-anchor="end" font-size="12" fill="${mute}">${m0(v)}</text>`;
+  const every=Math.ceil(Y/(W/40));
+  s+=rows.map((d,k)=>{const x=l+k*bw+bw*.08,w=bw*.84;return `<rect x="${x}" y="${yv(d.pr)}" width="${w}" height="${yv(0)-yv(d.pr)}" fill="${blue}"><title>Year ${d.y}: principal ${m0(d.pr)}</title></rect><rect x="${x}" y="${yv(d.pr+d.int)}" width="${w}" height="${yv(d.pr)-yv(d.pr+d.int)}" fill="${d.hl?brick:pale}"><title>Year ${d.y}: interest ${m0(d.int)}</title></rect>${(d.y%every===0||d.y===1)?`<text x="${x+w/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="${mute}">${d.y}</text>`:''}`}).join('');
+  sb.innerHTML=s;
+  const sl=$('lines'),W2=sl.clientWidth||600,H2=240,st2=nice(Math.max(pv,cum)/2),mx=st2*Math.ceil(Math.max(pv,cum)/st2),xs=y=>l+(W2-l-r)*y/Y,ys=v=>t+(H2-t-bt)*(1-v/mx);
+  const path=f=>'M'+[[0,f==='bal'?pv:0],...rows.map(d=>[d.y,d[f]])].map(([y,v])=>`${xs(y).toFixed(1)},${ys(v).toFixed(1)}`).join('L');
+  let s2='';
+  for(let v=0;v<=mx+1e-6;v+=st2) s2+=`<line x1="${l}" x2="${W2-r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${line}"/><text x="${l-6}" y="${ys(v)+4}" text-anchor="end" font-size="12" fill="${mute}">${m0(v)}</text>`;
+  s2+=`<rect x="${xs(A-1)}" y="${t}" width="${Math.max(0,xs(Math.min(B,Y))-xs(A-1))}" height="${H2-t-bt}" fill="${brick}" opacity=".1"/>`;
+  s2+=`<path d="${path('bal')}" fill="none" stroke="${ink}" stroke-width="3"/><path d="${path('cum')}" fill="none" stroke="${brick}" stroke-width="3"/>`;
+  s2+=[0,Math.round(Y/2),Y].map(y=>`<text x="${xs(y)}" y="${H2-10}" text-anchor="middle" font-size="12" fill="${mute}">Year ${y}</text>`).join('');
+  sl.innerHTML=s2;
+}
+['pv','rate','yrs','ppy','a','b'].forEach(k=>$('ex-'+k).addEventListener('input',draw));
+const ro = new ResizeObserver(()=>draw()); ro.observe($('bars'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+const mo = new MutationObserver(draw); mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+// ---- start, keeping answers across reloads ----
+function start(d){ S = (d && d.v===2 && d.nums) ? d : {v:2,nums:makeNumbers(),ans:{},fs:{}}; render(); fillFS(); draw(); }
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

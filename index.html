@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maths Interactives</title>
+<meta name="claude:search" content="A student homepage for a set of maths interactives, grouped by topic with a picture for each. Students search or pick a year level, then open an activity. Navy and white, with yellow buttons. Also a class website, activity library or landing page.">
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+.tools[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 22px}
+.grid a{display:block;color:inherit;text-decoration:none}
+.grid img,.grid .none{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);background:var(--band)}
+.grid strong{display:block;font-size:19px;line-height:1.25;margin:10px 0 2px;color:var(--link)}
+.grid a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.grid .soft{display:block}
+</style>
+</head>
+<body>
+<header>
+  <nav id="nav"></nav>
+  <h1 id="name">Maths Interactives</h1>
+  <p id="intro">Pick your year level, or search for a topic.</p>
+</header>
+<main>
+  <div class="tools">
+    <input id="find" type="search" placeholder="Search, e.g. box plot" aria-label="Search interactives">
+    <div id="years" class="tools"></div>
+  </div>
+  <div id="list"></div>
+</main>
+<footer>This site counts how many times each page is used. It doesn't know who you are, and anything you type stays on your device. <a href="site-map.html">Site map</a></footer>
+<script src="registry.js?v=4"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const live = PAGES.filter(p => p.status === "live");
+  const subjectOf = p => p.subject || SITE.subjects[0].name;
+  const idOf = s => s.name.toLowerCase().replace(/\s+/g, "-");
+  let subject, years;
+  $("nav").innerHTML = SITE.subjects.map(s => `<a class="tab" href="#${esc(idOf(s))}">${esc(s.name)}</a>`).join("") + `<span class="gap"></span>` + SITE.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join("");
+
+  let year = 0;
+  function open() {
+    subject = SITE.subjects.find(s => "#" + idOf(s) === location.hash.toLowerCase()) || SITE.subjects[0];
+    document.title = $("name").textContent = subject.title;
+    $("intro").textContent = subject.intro;
+    for (const a of document.querySelectorAll(".tab")) a.hash === "#" + idOf(subject) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    const pages = live.filter(p => subjectOf(p) === subject.name);
+    years = [...new Set(pages.flatMap(p => p.years))].sort((a, b) => a - b);
+    year = 0;
+    try { year = +localStorage.getItem("year") || 0; } catch {}
+    if (!years.includes(year)) year = 0;
+    $("years").innerHTML = years.length ? [0, ...years].map(y => `<button data-y="${y}">${y ? "Year " + y : "All"}</button>`).join("") : "";
+    $("find").value = "";
+    // Search and year buttons only help once a subject has a few pages.
+    $("find").parentElement.hidden = pages.length < 4;
+    draw();
+  }
+
+  function draw() {
+    const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const b of $("years").children) b.setAttribute("aria-pressed", +b.dataset.y === year);
+    const shown = live.filter(p => subjectOf(p) === subject.name && (!year || p.years.includes(year)) &&
+      words.every(w => [p.title, p.about, p.topic, ...p.years.map(y => "year " + y)].join(" ").toLowerCase().includes(w)));
+    const topics = [...new Set([...SITE.topics, ...shown.map(p => p.topic)])];
+    $("list").innerHTML = topics.map(t => {
+      const items = shown.filter(p => p.topic === t);
+      return items.length ? `<h2>${esc(t)}</h2><div class="grid">${items.map(p => `<a href="${esc(p.folder)}/index.html">
+        ${p.picture ? `<img src="${esc(p.folder)}/thumb.jpg" alt="" loading="lazy">` : `<span class="none"></span>`}
+        <strong>${esc(p.title)}</strong>${esc(p.about)}${p.years.length ? `<span class="soft">Year ${p.years.map(esc).join(", ")}</span>` : ""}</a>`).join("")}</div>` : "";
+    }).join("") || `<h2>Nothing matches that</h2><p>Try a shorter word, or choose All.</p>`;
+  }
+  $("years").onclick = e => { const b = e.target.closest("button"); if (!b) return; year = +b.dataset.y; try { localStorage.setItem("year", year); } catch {} draw(); };
+  $("find").oninput = draw;
+  addEventListener("hashchange", open);
+  open();
+}
+</script>
+<script src="site.js?v=4"></script>
+</body>
+</html>

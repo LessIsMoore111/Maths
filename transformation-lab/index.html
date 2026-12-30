@@ -1,0 +1,426 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transformation lab</title><style>*{box-sizing:border-box}body{margin:auto;padding:18px;max-width:1060px;font:16px/1.5 system-ui,sans-serif;color:#19394b}h1{margin-bottom:0}section{padding:16px 0;border-top:1px solid #ccdbe2}button,select,input{font:inherit;padding:6px}button,summary{cursor:pointer}figure{margin:0}figcaption{font-weight:bold}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:620px){.pair{grid-template-columns:1fr}}</style><style>
+.tx-work,.tx-circle{--tx-ink:#18384a;--tx-muted:#475e6c;--tx-edge:#c6d8e0;--tx-point:#075b75;--tx-line:#aa490b;color:var(--tx-ink);max-width:1200px}
+.tx-work h3,.tx-circle h3{font-size:1.08rem;margin:0 0 7px}
+.tx-work p,.tx-circle p{margin:7px 0 12px}
+.tx-work button,.tx-circle button,.tx-work select,.tx-work input{font:inherit}
+.tx-controls,.tx-switches,.tx-predict-row{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+.tx-controls{margin:16px 0 12px}
+.tx-controls label,.tx-predict-row label{display:grid;gap:5px;font-weight:620}
+.tx-controls select{color:var(--tx-ink);background:#fff;min-width:145px}
+.tx-switches{margin-bottom:12px}.tx-switches label{cursor:pointer}
+.tx-panels,.tx-circle-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.tx-panel,.tx-quadrant-info{min-width:0;border:1px solid var(--tx-edge);border-radius:10px;background:#f6fafb;padding:12px}
+.tx-chart,.tx-diagram{display:block;width:100%;height:auto;font-family:system-ui,Arial,sans-serif}
+.tx-fit-stats{font-variant-numeric:tabular-nums;font-size:.95rem}
+.tx-equation{font-weight:680}.tx-empty{color:var(--tx-muted)}
+.tx-chart-key,.tx-axis-key{font-size:.94rem;color:var(--tx-muted)}
+.tx-work details{margin:12px 0}.tx-work summary{cursor:pointer;font-weight:660}
+.tx-data-wrap{overflow:auto;max-width:100%;margin:10px 0}
+.tx-table{border-collapse:collapse;width:max-content;min-width:min(100%,330px);max-width:100%;font-size:.95rem;font-variant-numeric:tabular-nums}
+.tx-table th,.tx-table td{border-bottom:1px solid var(--tx-edge);text-align:right;padding:6px 10px}
+.tx-table th{color:#234453;background:#edf5f7}.tx-table th:first-child,.tx-table td:first-child{text-align:left}
+.tx-table tr[aria-current=true] td{background:#e6f4f3}.tx-work .tx-predict-row{margin:10px 0}
+.tx-predict-row input{width:10rem}.tx-work output{display:block;white-space:pre-wrap}
+.tx-circle-layout{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);align-items:center}
+.tx-diagram{max-width:660px;margin:auto}.tx-quadrants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tx-circle .tx-choice{height:100%;text-align:left;line-height:1.3;background:#f1f7f8;color:#254656;border:1px solid #b8d1d6;padding:9px 11px}
+.tx-circle .tx-choice[aria-pressed=true]{background:#0b4f63;color:white;border-color:#0b4f63}
+.tx-choice span{display:block;font-size:.86rem;margin-top:3px}
+.tx-quadrant-info{margin-top:8px}.tx-quadrant-info p:last-child{margin-bottom:0}
+.tx-screenreader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:760px){.tx-panels,.tx-circle-layout{grid-template-columns:minmax(0,1fr)}.tx-diagram{max-width:530px}}
+@media(max-width:430px){.tx-panel{padding:8px}.tx-controls{gap:8px}.tx-controls label{width:100%}.tx-controls select{width:100%}.tx-switches{gap:8px 12px}.tx-quadrants{gap:5px}}
+</style>
+<script>
+const TransformationPlots = (() => {
+  'use strict';
+
+  function html(tag, value, className) {
+    const node = document.createElement(tag);
+    if (value !== undefined) node.textContent = value;
+    if (className) node.className = className;
+    return node;
+  }
+  function svg(tag, attrs, value) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, String(val));
+    if (value !== undefined) node.textContent = value;
+    return node;
+  }
+  function graphic(viewBox, label, description, className) {
+    const image = svg('svg', {viewBox, role:'img', 'aria-label':label, class:className});
+    image.append(svg('title', {}, label), svg('desc', {}, description));
+    return image;
+  }
+  function control(caption, child) {
+    const label = html('label', caption);
+    label.append(child);
+    return label;
+  }
+  function select(items) {
+    const node = html('select');
+    for (const [key, label] of items) {
+      const option = html('option', label);
+      option.value = key;
+      node.append(option);
+    }
+    return node;
+  }
+  function toggle(caption, checked) {
+    const input = html('input');
+    input.type = 'checkbox';
+    input.checked = checked;
+    const label = html('label');
+    label.append(input, document.createTextNode(caption));
+    return {input, label};
+  }
+  function disclosure(caption) {
+    const node = html('details');
+    node.append(html('summary', caption));
+    return node;
+  }
+  function button(caption, onClick, className) {
+    const node = html('button', caption, className);
+    node.type = 'button';
+    node.addEventListener('click', onClick);
+    return node;
+  }
+  function table(headers, rows, selected = -1) {
+    const wrap = html('div', undefined, 'tx-data-wrap'), grid = html('table', undefined, 'tx-table');
+    const head = grid.createTHead().insertRow();
+    for (const header of headers) {
+      const cell = html('th', header);
+      cell.scope = 'col';
+      head.append(cell);
+    }
+    const body = grid.createTBody();
+    rows.forEach((row, i) => {
+      const tr = body.insertRow();
+      if (i === selected) tr.setAttribute('aria-current', 'true');
+      for (const text of row) tr.append(html('td', text));
+    });
+    wrap.append(grid);
+    return wrap;
+  }
+  function matchingMetrics(scenario, labels) {
+    return Array.isArray(scenario.metrics) && scenario.metrics.length === labels.length
+      && labels.every((label, i) => scenario.metrics[i].label === label);
+  }
+
+  // The four arcs are read from left to right, regardless of the direction in
+  // which their SVG paths are drawn. Labels and suggested transformations come
+  // from the resource and are inserted solely as text.
+  const quarters = [
+    {name:'Upper left', start:180, end:270, left:true, top:true},
+    {name:'Upper right', start:270, end:360, left:false, top:true},
+    {name:'Lower left', start:90, end:180, left:true, top:false},
+    {name:'Lower right', start:0, end:90, left:false, top:false}
+  ];
+  function circleDiagram(scenarios, active, choose) {
+    const desc = scenarios.map(s => s.label + ': ' + s.metrics.map(m => m.label + ' ' + m.value).join('. ')).join('. ');
+    const image = graphic('0 0 520 290', 'Circle of transformations. Read each quarter from left to right.', desc, 'tx-diagram');
+    const cx = 260, cy = 145, radius = 108;
+    function point(degrees) {
+      const angle = degrees * Math.PI / 180;
+      return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+    }
+    image.append(svg('rect',{x:1,y:1,width:518,height:288,rx:15,fill:'#f7fafb',stroke:'#c6d8e0'}));
+    image.append(svg('path',{d:'M260 13V277 M12 145H508',stroke:'#c2d4db','stroke-dasharray':'4 4'}));
+    quarters.forEach((q, i) => {
+      const s = scenarios[i], color = active === i ? '#09576c' : '#426879';
+      const path = 'M' + point(q.start).join(' ') + 'A108 108 0 0 1 ' + point(q.end).join(' ');
+      const group = svg('g', {cursor:'pointer'});
+      group.append(svg('rect',{x:q.left ? 3 : 261,y:q.top ? 3 : 146,width:256,height:140,fill:'#ffffff','fill-opacity':0,'pointer-events':'all'}));
+      group.append(svg('path',{d:path,stroke:color,'stroke-width':active === i ? 4 : 1.8,fill:'none'}));
+      for (let j = 0; j < 7; j++) {
+        const [x,y] = point(q.start + 7 + j * 12.5);
+        group.append(svg('circle',{cx:x,cy:y,r:active === i ? 4.4 : 3.5,fill:active === i ? '#a94b12' : '#547c8b',stroke:'white','stroke-width':0.8}));
+      }
+      const anchor = q.left ? 'start' : 'end', x = q.left ? 15 : 505, y = q.top ? 29 : 213;
+      group.append(svg('text',{x,y,'text-anchor':anchor,'font-size':17,'font-weight':680,fill:color},s.label));
+      group.append(svg('text',{x,y:y+23,'text-anchor':anchor,'font-size':15,fill:'#234452'},s.metrics[1].value));
+      group.append(svg('text',{x,y:y+44,'text-anchor':anchor,'font-size':15,fill:'#234452'},s.metrics[2].value));
+      group.addEventListener('click', () => choose(i));
+      image.append(group);
+    });
+    return image;
+  }
+  function renderCircle(block, section) {
+    if (block.scenarios.length !== 4) return false;
+    const scenarios = quarters.map(q => block.scenarios.find(s => s.label === q.name));
+    if (!scenarios.every(s => s && matchingMetrics(s, ['Shape','Transform x','Transform y']))) return false;
+    const wrap = html('div', undefined, 'tx-circle');
+    const layout = html('div', undefined, 'tx-circle-layout'), picture = html('div'), side = html('div');
+    const choices = html('div', undefined, 'tx-quadrants'), info = html('div', undefined, 'tx-quadrant-info');
+    info.setAttribute('aria-live', 'polite');
+    const buttons = scenarios.map((s, i) => {
+      const b = button(s.label, () => choose(i), 'tx-choice');
+      b.append(html('span', s.metrics[0].value));
+      choices.append(b);
+      return b;
+    });
+    function choose(index) {
+      const s = scenarios[index];
+      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+      picture.replaceChildren(circleDiagram(scenarios, index, choose));
+      info.replaceChildren(html('h3', s.metrics[0].value), html('p', s.observation),
+        html('p', 'Try ' + s.metrics[1].value + ' on the horizontal axis or ' + s.metrics[2].value + ' on the vertical axis.'));
+    }
+    side.append(choices, info);
+    layout.append(picture, side);
+    wrap.append(html('p', block.instruction), layout);
+    section.append(wrap);
+    choose(0);
+    return true;
+  }
+
+  const identity = v => v;
+  const square = v => v*v;
+  const reciprocal = v => 1/v;
+  const transforms = [
+    {key:'raw', label:'Original axes', x:'x', y:'y', fx:identity, fy:identity, undo:identity},
+    {key:'x2', label:'Square x', x:'x²', y:'y', fx:square, fy:identity, undo:identity},
+    {key:'y2', label:'Square y', x:'x', y:'y²', fx:identity, fy:square, undo:Math.sqrt},
+    {key:'logx', label:'Log10 of x', x:'log10(x)', y:'y', fx:Math.log10, fy:identity, undo:identity},
+    {key:'logy', label:'Log10 of y', x:'x', y:'log10(y)', fx:identity, fy:Math.log10, undo:v => Math.pow(10,v)},
+    {key:'invx', label:'Reciprocal of x', x:'1/x', y:'y', fx:reciprocal, fy:identity, undo:identity},
+    {key:'invy', label:'Reciprocal of y', x:'x', y:'1/y', fx:identity, fy:reciprocal, undo:reciprocal}
+  ];
+  function parseDataset(scenario) {
+    if (!matchingMetrics(scenario, ['Explanatory variable','Response variable','Original r','Original r²'])) return null;
+    const lines = scenario.observation.trim().split(/\r?\n/);
+    const xLine = /^x:\s*(.+)$/i.exec(lines[lines.length-2] || '');
+    const yLine = /^y:\s*(.+)$/i.exec(lines[lines.length-1] || '');
+    if (!xLine || !yLine) return null;
+    const numeric = /^[+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+\-]?\d+)?$/i;
+    function read(line) {
+      return line.split(',').map(v => numeric.test(v.trim()) ? Number(v.trim()) : NaN);
+    }
+    const xs = read(xLine[1]), ys = read(yLine[1]);
+    // The circle, all six candidates and the positive square-root inverse
+    // in this workbench assume strictly positive measurements.
+    if (xs.length < 3 || xs.length !== ys.length || !xs.concat(ys).every(v => Number.isFinite(v) && v > 0)) return null;
+    const data = {label:scenario.label, note:lines.slice(0,-2).join('\n'), xs, ys, xl:scenario.metrics[0].value, yl:scenario.metrics[1].value};
+    const fits = transforms.map(t => regression(data, t));
+    if (fits.some(fit => !fit)) return null;
+    data.fits = fits;
+    return data;
+  }
+  function regression(data, t) {
+    const xs = data.xs.map(t.fx), ys = data.ys.map(t.fy), n = xs.length;
+    const mean = values => values.reduce((sum,v) => sum+v, 0)/n;
+    const mx = mean(xs), my = mean(ys);
+    let xx=0, yy=0, xy=0;
+    for (let i=0; i<n; i++) {
+      const dx=xs[i]-mx, dy=ys[i]-my;
+      xx += dx*dx;
+      yy += dy*dy;
+      xy += dx*dy;
+    }
+    if (!(xx > 0 && yy > 0)) return null;
+    const slope=xy/xx, intercept=my-slope*mx, correlation=(xy/Math.sqrt(xx))/Math.sqrt(yy);
+    if (![slope,intercept,correlation].every(Number.isFinite)) return null;
+    const r=Math.max(-1,Math.min(1,correlation));
+    const threshold=Number.EPSILON*32*Math.max(...ys.map(Math.abs));
+    const residuals=ys.map((y,i) => {
+      const e=y-(intercept+slope*xs[i]);
+      return Math.abs(e) <= threshold ? 0 : e;
+    });
+    return {t,xs,ys,slope,intercept,r,residuals};
+  }
+  function fmt(value, digits=5) {
+    if (value === 0) return '0';
+    return Number(value.toPrecision(digits)).toString().replace('-', '−');
+  }
+  function signedProduct(fit) {
+    return fmt(fit.intercept) + (fit.slope < 0 ? ' − ' : ' + ') + fmt(Math.abs(fit.slope)) + ' × ' + fit.t.x;
+  }
+  function stepFor(span) {
+    const base=Math.pow(10,Math.floor(Math.log10(span)));
+    const unit=span/base;
+    return base * (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10);
+  }
+  function axis(values, symmetric) {
+    const min=Math.min(...values), max=Math.max(...values);
+    let lo,hi,step;
+    if (symmetric) {
+      const peak=Math.max(Math.abs(min),Math.abs(max)) || 1;
+      step=stepFor(peak/2);
+      hi=Math.ceil(peak/step)*step;
+      lo=-hi;
+    } else {
+      const cushion=(max-min)*0.025 || Math.abs(min)*0.05 || 1;
+      step=stepFor((max-min+2*cushion)/5);
+      lo=Math.floor((min-cushion)/step)*step;
+      if (min >= 0) lo=Math.max(0,lo);
+      hi=Math.ceil((max+cushion)/step)*step;
+    }
+    const count=Math.round((hi-lo)/step);
+    const ticks=Array.from({length:count+1},(_,i) => {
+      const val=lo+i*step;
+      return Math.abs(val) < step*1e-9 ? 0 : val;
+    });
+    return {lo,hi,ticks};
+  }
+
+  function plot(fit, xLabel, yLabel, showFit, residual, title) {
+    const xs=fit.xs, ys=residual ? fit.residuals : fit.ys;
+    const xMin=Math.min(...xs), xMax=Math.max(...xs);
+    const fitted=x => fit.intercept+fit.slope*x;
+    // Keep the scatterplot scale fixed when the fitted line is toggled.
+    const endpoints=residual ? [] : [fitted(xMin),fitted(xMax)];
+    const xAxis=axis(xs,false), yAxis=axis(ys.concat(endpoints),residual);
+    const left=68,right=404,top=14,bottom=182;
+    const X=v => left+(right-left)*(v-xAxis.lo)/(xAxis.hi-xAxis.lo);
+    const Y=v => bottom-(bottom-top)*(v-yAxis.lo)/(yAxis.hi-yAxis.lo);
+    const description=ys.length+' observations. Horizontal axis '+xLabel+'. Vertical axis '+yLabel
+      +'. Displayed points: '+xs.map((x,i) => '('+fmt(x)+', '+fmt(ys[i])+')').join(', ')+'.';
+    const g=graphic('0 0 420 234',title,description,'tx-chart');
+    g.append(svg('rect',{x:left,y:top,width:right-left,height:bottom-top,rx:2,fill:'white'}));
+    for (const tick of yAxis.ticks) {
+      g.append(svg('line',{x1:left,x2:right,y1:Y(tick),y2:Y(tick),stroke:'#dce6e9'}));
+      g.append(svg('text',{x:left-6,y:Y(tick)+4,'text-anchor':'end','font-size':12,fill:'#45616e'},fmt(tick,4)));
+    }
+    for (const tick of xAxis.ticks) {
+      g.append(svg('line',{x1:X(tick),x2:X(tick),y1:top,y2:bottom,stroke:'#e5edef'}));
+      g.append(svg('text',{x:X(tick),y:bottom+18,'text-anchor':'middle','font-size':12,fill:'#45616e'},fmt(tick,4)));
+    }
+    g.append(svg('path',{d:'M'+left+' '+top+'V'+bottom+'H'+right,fill:'none',stroke:'#5c737c'}));
+    if (residual) g.append(svg('line',{class:'tx-zero',x1:left,x2:right,y1:Y(0),y2:Y(0),stroke:'#415f69','stroke-width':1.8,'stroke-dasharray':'4 3'}));
+    if (showFit && endpoints.length) g.append(svg('line',{class:'tx-ls',x1:X(xMin),x2:X(xMax),y1:Y(endpoints[0]),y2:Y(endpoints[1]),stroke:'#a84c15','stroke-width':2.4,'stroke-dasharray':'6 3'}));
+    xs.forEach((x,i) => {
+      const dot=svg('circle',{class:'tx-point',cx:X(x),cy:Y(ys[i]),r:4.6,fill:'#075b75',stroke:'white','stroke-width':1});
+      dot.append(svg('title',{},xLabel+' = '+fmt(x)+'; '+yLabel+' = '+fmt(ys[i])));
+      g.append(dot);
+    });
+    g.append(svg('text',{x:(left+right)/2,y:225,'text-anchor':'middle','font-size':14,fill:'#18384a'},xLabel));
+    g.append(svg('text',{transform:'translate(15 '+((top+bottom)/2)+') rotate(-90)','text-anchor':'middle','font-size':13,fill:'#18384a'},yLabel));
+    return g;
+  }
+  function panel(title, data, fit, lines, residuals) {
+    const card=html('div',undefined,'tx-panel'), xl=fit.t.x === 'x' ? data.xl : fit.t.x, yl=fit.t.y === 'y' ? data.yl : fit.t.y;
+    const equation=fit.t.y+' = '+signedProduct(fit);
+    card.append(html('h3',title),plot(fit,xl,yl,lines,false,title+' scatterplot'),
+      html('p',equation,'tx-equation'),html('p','r = '+fit.r.toFixed(4)+'     r² = '+(fit.r*fit.r*100).toFixed(2)+'%','tx-fit-stats'));
+    if (residuals) {
+      const unit=/\(([^()]*)\)\s*$/.exec(data.yl);
+      const residLabel=fit.t.y === 'y' && unit ? 'Residual ('+unit[1]+')' : 'Residual in '+fit.t.y;
+      card.append(html('h3','Residuals'),plot(fit,xl,residLabel,false,true,title+' residual plot'));
+    }
+    return card;
+  }
+
+  function prediction(data, fit) {
+    const box=disclosure('Check a prediction in the original units');
+    const input=html('input');
+    input.type='number';
+    input.step='any';
+    const lo=Math.min(...data.xs), hi=Math.max(...data.xs);
+    input.min=String(lo);
+    input.max=String(hi);
+    const result=html('output');
+    result.setAttribute('aria-live','polite');
+    const label=control(data.xl+' · '+fmt(lo)+' to '+fmt(hi), input);
+    const action=button('Check prediction', calculate);
+    function calculate() {
+      const x=input.valueAsNumber;
+      if (!Number.isFinite(x) || x<lo || x>hi) {
+        result.textContent='Enter an original x value between '+fmt(lo)+' and '+fmt(hi)+'.';
+        return;
+      }
+      const u=fit.t.fx(x), v=fit.intercept+fit.slope*u, y=fit.t.undo(v);
+      if (!Number.isFinite(y) || y<=0) {
+        result.textContent='This fit gives no positive response at that input.';
+        return;
+      }
+      const working=[];
+      if (fit.t.x !== 'x') working.push(fit.t.x+' = '+fmt(u,7));
+      working.push('Fitted '+fit.t.y+' = '+fmt(v,7));
+      if (fit.t.key === 'y2') working.push('y = square root of '+fmt(v,7));
+      if (fit.t.key === 'logy') working.push('y = 10^('+fmt(v,7)+')');
+      if (fit.t.key === 'invy') working.push('y = 1 / ('+fmt(v,7)+')');
+      working.push('Predicted '+data.yl+' ≈ '+fmt(y,7));
+      result.textContent=working.join('\n');
+    }
+    input.addEventListener('input', () => { result.textContent=''; });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calculate(); } });
+    const row=html('div',undefined,'tx-predict-row');
+    row.append(label,action);
+    box.append(row,result);
+    return box;
+  }
+  function renderWorkbench(block, section) {
+    const data=block.scenarios.map(parseDataset);
+    if (data.length<2 || data.some(d => !d)) return false;
+    const shell=html('div',undefined,'tx-work');
+    const dataset=select(data.map((d,i) => [String(i),d.label]));
+    const transform=select([['','Choose a transformation'],...transforms.map(t => [t.key,t.label])]);
+    const lines=toggle('Least squares lines',true), residuals=toggle('Residual plots',false);
+    const controls=html('div',undefined,'tx-controls'), switches=html('div',undefined,'tx-switches');
+    controls.append(control('Dataset',dataset),control('Transformation',transform));
+    switches.append(lines.label,residuals.label);
+    const note=html('p'), axes=html('p',undefined,'tx-axis-key'), dataBox=disclosure('Show measurements for CAS');
+    const dataView=html('div'), panels=html('div',undefined,'tx-panels');
+    const compare=disclosure('Compare all transformations'), comparison=html('div');
+    const predict=html('div'), announcement=html('span',undefined,'tx-screenreader');
+    announcement.setAttribute('aria-live','polite');
+    dataBox.append(dataView);
+    compare.append(comparison,html('p','r² measures fit on the displayed response scale. To compare prediction accuracy across response scales, use the same new observations and calculate errors in the original units.','tx-chart-key'));
+    function currentData() { return data[Number(dataset.value)]; }
+    function currentFit() { return currentData().fits.find(f => f.t.key === transform.value); }
+    function drawPlots() {
+      const d=currentData(), f=currentFit();
+      const original=panel('Original data', d, d.fits[0], lines.input.checked, residuals.input.checked);
+      if (f) {
+        panels.replaceChildren(original,panel(f.t.label,d,f,lines.input.checked,residuals.input.checked));
+      } else {
+        const empty=html('div',undefined,'tx-panel tx-empty');
+        empty.append(html('h3','Transformed data'),html('p','Which quarter of the circle does the original plot match? Choose a transformation above to draw the second plot.'));
+        panels.replaceChildren(original,empty);
+      }
+      announcement.textContent=d.label+'. '+(f ? f.t.label+'. ' : '')+(lines.input.checked ? 'Fitted lines on. ' : 'Fitted lines off. ')+(residuals.input.checked ? 'Residual plots on.' : 'Residual plots off.');
+    }
+    function changeFit() {
+      const d=currentData(), f=currentFit();
+      drawPlots();
+      const rows=d.fits.map(v => [v.t.label,v.t.y,v.r.toFixed(4),(100*v.r*v.r).toFixed(2)+'%']);
+      comparison.replaceChildren(table(['Transformation','Response','r','r²'],rows,d.fits.indexOf(f)));
+      predict.replaceChildren();
+      if (f) predict.append(prediction(d,f));
+    }
+    function changeDataset() {
+      const d=currentData();
+      transform.value='';
+      compare.open=false;
+      note.textContent=d.note;
+      axes.textContent='x = '+d.xl+'     y = '+d.yl;
+      dataView.replaceChildren(table([d.xl,d.yl],d.xs.map((v,i) => [String(v),String(d.ys[i])])));
+      changeFit();
+    }
+    dataset.addEventListener('change',changeDataset);
+    transform.addEventListener('change',changeFit);
+    lines.input.addEventListener('change',drawPlots);
+    residuals.input.addEventListener('change',drawPlots);
+    shell.append(html('p',block.instruction),controls,note,axes,dataBox,switches,panels,compare,predict,announcement);
+    section.append(shell);
+    changeDataset();
+    return true;
+  }
+  function render(block, section) {
+    if (block.type !== 'explore' || !Array.isArray(block.scenarios)) return false;
+    if (block.title === 'Circle of transformations') return renderCircle(block,section);
+    if (block.title === 'Transformation workbench') return renderWorkbench(block,section);
+    return false;
+  }
+  return Object.freeze({render});
+})();
+</script>
+</head><body><h1>Transformation Lab</h1><p>General Mathematics · Years 11 and 12</p><section><h2>Circle of transformations</h2><div id="circle"><svg viewBox="0 0 520 290" role="img" aria-label="Circle of transformations. Read each quarter from left to right." class="tx-diagram" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans"><title>Circle of transformations. Read each quarter from left to right.</title><desc>Upper left: Shape Rises, then flattens. Transform x log10(x) or 1/x. Transform y y². Upper right: Shape Falls more steeply. Transform x x². Transform y y². Lower left: Shape Falls, then flattens. Transform x log10(x) or 1/x. Transform y log10(y) or 1/y. Lower right: Shape Rises more steeply. Transform x x². Transform y log10(y) or 1/y</desc><rect x="1" y="1" width="518" height="288" rx="15" fill="#f7fafb" stroke="#c6d8e0"></rect><path d="M260 13V277 M12 145H508" stroke="#c2d4db" stroke-dasharray="4 4"></path><g cursor="pointer"><rect x="3" y="3" width="256" height="140" fill="#ffffff" fill-opacity="0" pointer-events="all"></rect><path d="M152 145A108 108 0 0 1 260 37" stroke="#09576c" stroke-width="4" fill="none"></path><circle cx="152.80501562273724" cy="131.83811091224405" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><circle cx="158.1947189620447" cy="108.94885920275279" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><circle cx="168.41080561510597" cy="87.76871946281389" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><circle cx="182.96895149134838" cy="69.3017994556161" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><circle cx="201.17898421837708" cy="54.4235786618942" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><circle cx="222.1776028239775" cy="43.83940356117306" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><circle cx="244.96930509631298" cy="38.0510485759104" r="4.4" fill="#a94b12" stroke="white" stroke-width="0.8"></circle><text x="15" y="29" text-anchor="start" font-size="17" font-weight="680" fill="#09576c">Upper left</text><text x="15" y="52" text-anchor="start" font-size="15" fill="#234452">log10(x) or 1/x</text><text x="15" y="73" text-anchor="start" font-size="15" fill="#234452">y²</text></g><g cursor="pointer"><rect x="261" y="3" width="256" height="140" fill="#ffffff" fill-opacity="0" pointer-events="all"></rect><path d="M260 37A108 108 0 0 1 368 144.99999999999997" stroke="#426879" stroke-width="1.8" fill="none"></path><circle cx="273.1618890877559" cy="37.80501562273723" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="296.0511407972473" cy="43.19471896204473" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="317.2312805371861" cy="53.410805615105986" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="335.69820054438384" cy="67.96895149134835" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="350.5764213381058" cy="86.17898421837708" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="361.16059643882693" cy="107.1776028239775" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="366.9489514240896" cy="129.9693050963129" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><text x="505" y="29" text-anchor="end" font-size="17" font-weight="680" fill="#426879">Upper right</text><text x="505" y="52" text-anchor="end" font-size="15" fill="#234452">x²</text><text x="505" y="73" text-anchor="end" font-size="15" fill="#234452">y²</text></g><g cursor="pointer"><rect x="3" y="146" width="256" height="140" fill="#ffffff" fill-opacity="0" pointer-events="all"></rect><path d="M260 253A108 108 0 0 1 152 145" stroke="#426879" stroke-width="1.8" fill="none"></path><circle cx="246.83811091224408" cy="252.19498437726278" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="223.94885920275271" cy="246.80528103795524" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="202.7687194628139" cy="236.58919438489403" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="184.3017994556161" cy="222.03104850865162" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="169.4235786618942" cy="203.82101578162292" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="158.83940356117307" cy="182.8223971760225" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="153.05104857591041" cy="160.0306949036871" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><text x="15" y="213" text-anchor="start" font-size="17" font-weight="680" fill="#426879">Lower left</text><text x="15" y="236" text-anchor="start" font-size="15" fill="#234452">log10(x) or 1/x</text><text x="15" y="257" text-anchor="start" font-size="15" fill="#234452">log10(y) or 1/y</text></g><g cursor="pointer"><rect x="261" y="146" width="256" height="140" fill="#ffffff" fill-opacity="0" pointer-events="all"></rect><path d="M368 145A108 108 0 0 1 260 253" stroke="#426879" stroke-width="1.8" fill="none"></path><circle cx="367.19498437726276" cy="158.16188908775592" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="361.8052810379553" cy="181.05114079724726" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="351.589194384894" cy="202.23128053718614" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="337.0310485086516" cy="220.6982005443839" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="318.8210157816229" cy="235.57642133810577" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="297.8223971760225" cy="246.16059643882693" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><circle cx="275.0306949036871" cy="251.94895142408959" r="3.5" fill="#547c8b" stroke="white" stroke-width="0.8"></circle><text x="505" y="213" text-anchor="end" font-size="17" font-weight="680" fill="#426879">Lower right</text><text x="505" y="236" text-anchor="end" font-size="15" fill="#234452">x²</text><text x="505" y="257" text-anchor="end" font-size="15" fill="#234452">log10(y) or 1/y</text></g></svg></div></section><section><h2>Transformation workbench</h2><div id="work"><p>Sign panels. Compare panel mass against side length and against squared side length.</p><div class="pair"><figure><figcaption>Original data</figcaption><svg viewBox="0 0 420 234" role="img" aria-label="Original data scatterplot" class="tx-chart" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans"><title>Original data scatterplot</title><desc>8 observations. Horizontal axis Side length (dm). Vertical axis Panel mass (g). Displayed points: (1, 23), (2, 32), (3, 55), (4, 83), (5, 115), (6, 164), (7, 213), (8, 275).</desc><rect x="68" y="14" width="336" height="168" rx="2" fill="white"></rect><line x1="68" x2="404" y1="182" y2="182" stroke="#dce6e9"></line><text x="62" y="186" text-anchor="end" font-size="12" fill="#45616e">−100</text><line x1="68" x2="404" y1="140" y2="140" stroke="#dce6e9"></line><text x="62" y="144" text-anchor="end" font-size="12" fill="#45616e">0</text><line x1="68" x2="404" y1="98" y2="98" stroke="#dce6e9"></line><text x="62" y="102" text-anchor="end" font-size="12" fill="#45616e">100</text><line x1="68" x2="404" y1="56" y2="56" stroke="#dce6e9"></line><text x="62" y="60" text-anchor="end" font-size="12" fill="#45616e">200</text><line x1="68" x2="404" y1="14" y2="14" stroke="#dce6e9"></line><text x="62" y="18" text-anchor="end" font-size="12" fill="#45616e">300</text><line x1="68" x2="68" y1="14" y2="182" stroke="#e5edef"></line><text x="68" y="200" text-anchor="middle" font-size="12" fill="#45616e">0</text><line x1="135.2" x2="135.2" y1="14" y2="182" stroke="#e5edef"></line><text x="135.2" y="200" text-anchor="middle" font-size="12" fill="#45616e">2</text><line x1="202.4" x2="202.4" y1="14" y2="182" stroke="#e5edef"></line><text x="202.4" y="200" text-anchor="middle" font-size="12" fill="#45616e">4</text><line x1="269.6" x2="269.6" y1="14" y2="182" stroke="#e5edef"></line><text x="269.6" y="200" text-anchor="middle" font-size="12" fill="#45616e">6</text><line x1="336.8" x2="336.8" y1="14" y2="182" stroke="#e5edef"></line><text x="336.8" y="200" text-anchor="middle" font-size="12" fill="#45616e">8</text><line x1="404" x2="404" y1="14" y2="182" stroke="#e5edef"></line><text x="404" y="200" text-anchor="middle" font-size="12" fill="#45616e">10</text><path d="M68 14V182H404" fill="none" stroke="#5c737c"></path><line class="tx-ls" x1="101.6" x2="336.8" y1="142.59" y2="36.610000000000014" stroke="#a84c15" stroke-width="2.4" stroke-dasharray="6 3"></line><circle class="tx-point" cx="101.6" cy="130.34" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 1; Panel mass (g) = 23</title></circle><circle class="tx-point" cx="135.2" cy="126.56" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 2; Panel mass (g) = 32</title></circle><circle class="tx-point" cx="168.8" cy="116.9" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 3; Panel mass (g) = 55</title></circle><circle class="tx-point" cx="202.4" cy="105.14" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 4; Panel mass (g) = 83</title></circle><circle class="tx-point" cx="236" cy="91.7" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 5; Panel mass (g) = 115</title></circle><circle class="tx-point" cx="269.6" cy="71.12" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 6; Panel mass (g) = 164</title></circle><circle class="tx-point" cx="303.2" cy="50.53999999999999" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 7; Panel mass (g) = 213</title></circle><circle class="tx-point" cx="336.8" cy="24.5" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>Side length (dm) = 8; Panel mass (g) = 275</title></circle><text x="236" y="225" text-anchor="middle" font-size="14" fill="#18384a">Side length (dm)</text><text transform="translate(15 98) rotate(-90)" text-anchor="middle" font-size="13" fill="#18384a">Panel mass (g)</text></svg></figure><figure><figcaption>Square x</figcaption><svg viewBox="0 0 420 234" role="img" aria-label="Square x scatterplot" class="tx-chart" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans"><title>Square x scatterplot</title><desc>8 observations. Horizontal axis x². Vertical axis Panel mass (g). Displayed points: (1, 23), (4, 32), (9, 55), (16, 83), (25, 115), (36, 164), (49, 213), (64, 275).</desc><rect x="68" y="14" width="336" height="168" rx="2" fill="white"></rect><line x1="68" x2="404" y1="182" y2="182" stroke="#dce6e9"></line><text x="62" y="186" text-anchor="end" font-size="12" fill="#45616e">0</text><line x1="68" x2="404" y1="126" y2="126" stroke="#dce6e9"></line><text x="62" y="130" text-anchor="end" font-size="12" fill="#45616e">100</text><line x1="68" x2="404" y1="70" y2="70" stroke="#dce6e9"></line><text x="62" y="74" text-anchor="end" font-size="12" fill="#45616e">200</text><line x1="68" x2="404" y1="14" y2="14" stroke="#dce6e9"></line><text x="62" y="18" text-anchor="end" font-size="12" fill="#45616e">300</text><line x1="68" x2="68" y1="14" y2="182" stroke="#e5edef"></line><text x="68" y="200" text-anchor="middle" font-size="12" fill="#45616e">0</text><line x1="152" x2="152" y1="14" y2="182" stroke="#e5edef"></line><text x="152" y="200" text-anchor="middle" font-size="12" fill="#45616e">20</text><line x1="236" x2="236" y1="14" y2="182" stroke="#e5edef"></line><text x="236" y="200" text-anchor="middle" font-size="12" fill="#45616e">40</text><line x1="320" x2="320" y1="14" y2="182" stroke="#e5edef"></line><text x="320" y="200" text-anchor="middle" font-size="12" fill="#45616e">60</text><line x1="404" x2="404" y1="14" y2="182" stroke="#e5edef"></line><text x="404" y="200" text-anchor="middle" font-size="12" fill="#45616e">80</text><path d="M68 14V182H404" fill="none" stroke="#5c737c"></path><line class="tx-ls" x1="72.2" x2="336.8" y1="169.79529411764705" y2="28.37882352941176" stroke="#a84c15" stroke-width="2.4" stroke-dasharray="6 3"></line><circle class="tx-point" cx="72.2" cy="169.12" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 1; Panel mass (g) = 23</title></circle><circle class="tx-point" cx="84.8" cy="164.07999999999998" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 4; Panel mass (g) = 32</title></circle><circle class="tx-point" cx="105.8" cy="151.2" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 9; Panel mass (g) = 55</title></circle><circle class="tx-point" cx="135.2" cy="135.52" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 16; Panel mass (g) = 83</title></circle><circle class="tx-point" cx="173" cy="117.6" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 25; Panel mass (g) = 115</title></circle><circle class="tx-point" cx="219.2" cy="90.16" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 36; Panel mass (g) = 164</title></circle><circle class="tx-point" cx="273.8" cy="62.72" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 49; Panel mass (g) = 213</title></circle><circle class="tx-point" cx="336.8" cy="28" r="4.6" fill="#075b75" stroke="white" stroke-width="1"><title>x² = 64; Panel mass (g) = 275</title></circle><text x="236" y="225" text-anchor="middle" font-size="14" fill="#18384a">x²</text><text transform="translate(15 98) rotate(-90)" text-anchor="middle" font-size="13" fill="#18384a">Panel mass (g)</text></svg></figure></div></div></section><p id="notice" role="status">The figures above can be viewed without running the interactive controls. Download and open this file in a browser to use the controls.</p><script>
+const blocks=[{"type": "explore", "title": "Circle of transformations", "instruction": "Read each arc from left to right. Decide whether y rises or falls, then whether the slope gets steeper or flatter. Select the matching quarter to see transformations worth testing. Try one change at a time. A curve that turns back on itself has no single matching quarter.", "scenarios": [{"label": "Upper left", "observation": "Read the arc from left to right. Equal steps in x give smaller and smaller rises in y. Squaring positive y values stretches the upper end of the vertical scale.", "metrics": [{"label": "Shape", "value": "Rises, then flattens"}, {"label": "Transform x", "value": "log10(x) or 1/x"}, {"label": "Transform y", "value": "y²"}]}, {"label": "Upper right", "observation": "Equal steps in x give larger and larger drops in y. Try squaring one variable at a time and check which plot looks straighter.", "metrics": [{"label": "Shape", "value": "Falls more steeply"}, {"label": "Transform x", "value": "x²"}, {"label": "Transform y", "value": "y²"}]}, {"label": "Lower left", "observation": "The first drop is steep and later drops are smaller. A reciprocal on a positive axis reverses the order of the values, so the transformed slope can change sign.", "metrics": [{"label": "Shape", "value": "Falls, then flattens"}, {"label": "Transform x", "value": "log10(x) or 1/x"}, {"label": "Transform y", "value": "log10(y) or 1/y"}]}, {"label": "Lower right", "observation": "Equal steps in x give larger and larger rises in y. Squaring x spreads out the large x values. Logging positive y values compresses the upper end of the vertical scale.", "metrics": [{"label": "Shape", "value": "Rises more steeply"}, {"label": "Transform x", "value": "x²"}, {"label": "Transform y", "value": "log10(y) or 1/y"}]}]}, {"type": "explore", "title": "Transformation workbench", "instruction": "Start with Sign panels. Before choosing a transformation, match the original curve to the circle. Try two candidates. Turn on residuals and look for the curve to disappear. Repeat with Film filters. The other four datasets are available for further trials. All six are simulated measurements with small variation under otherwise fixed conditions.", "scenarios": [{"label": "Sign panels", "observation": "Each square panel has the same thickness, material and mounting clip. Look at how much mass each extra decimetre of side length adds.\nx: 1, 2, 3, 4, 5, 6, 7, 8\ny: 23, 32, 55, 83, 115, 164, 213, 275", "metrics": [{"label": "Explanatory variable", "value": "Side length (dm)"}, {"label": "Response variable", "value": "Panel mass (g)"}, {"label": "Original r", "value": "0.9752"}, {"label": "Original r²", "value": "95.11%"}]}, {"label": "Film filters", "observation": "A light meter stays in one position while identical sheets of film are stacked in front of a steady lamp. How does the light lost per extra sheet change?\nx: 1, 2, 3, 4, 6, 7, 8, 9\ny: 319, 237, 187, 145, 84, 67, 50, 39", "metrics": [{"label": "Explanatory variable", "value": "Sheets of film"}, {"label": "Response variable", "value": "Illuminance (lux)"}, {"label": "Original r", "value": "-0.9641"}, {"label": "Original r²", "value": "92.94%"}]}, {"label": "Label printer", "observation": "The printer makes the same batch of labels at each setting. The timer includes a fixed setup period. What happens to the time saved as print rate rises?\nx: 6, 8, 10, 12, 15, 20, 24, 30\ny: 18.1, 13.9, 11.7, 9.9, 8.5, 6.7, 6.1, 5.2", "metrics": [{"label": "Explanatory variable", "value": "Print rate (labels/min)"}, {"label": "Response variable", "value": "Total time (min)"}, {"label": "Original r", "value": "-0.9002"}, {"label": "Original r²", "value": "81.03%"}]}, {"label": "Cart on a ramp", "observation": "A cart enters the same smooth ramp at a fixed speed. All readings are taken while it is moving up the ramp. Does it lose speed more quickly near the top?\nx: 10, 20, 30, 40, 50, 60, 70, 75\ny: 3.75, 3.49, 3.16, 2.87, 2.48, 2.07, 1.5, 1.14", "metrics": [{"label": "Explanatory variable", "value": "Height gained (cm)"}, {"label": "Response variable", "value": "Cart speed (m/s)"}, {"label": "Original r", "value": "-0.9892"}, {"label": "Original r²", "value": "97.85%"}]}, {"label": "Sound meter", "observation": "At a fixed microphone position, intensity is expressed as a multiple of the first setting. What happens to the reading in decibels each time intensity doubles?\nx: 1, 2, 4, 8, 16, 32, 64, 128\ny: 45.1, 47.8, 51.2, 54, 56.9, 60.3, 62.9, 66.1", "metrics": [{"label": "Explanatory variable", "value": "Relative intensity"}, {"label": "Response variable", "value": "Sound level (dB)"}, {"label": "Original r", "value": "0.8502"}, {"label": "Original r²", "value": "72.28%"}]}, {"label": "Packing station", "observation": "Each box uses the same handling cycle plus an adjustable dwell time. Think about the relationship between time per box and boxes per minute.\nx: 1, 2, 3, 4, 6, 8, 10, 14\ny: 12, 10.1, 8.48, 7.53, 6.02, 4.96, 4.29, 3.34", "metrics": [{"label": "Explanatory variable", "value": "Added dwell time (s)"}, {"label": "Response variable", "value": "Throughput (boxes/min)"}, {"label": "Original r", "value": "-0.9350"}, {"label": "Original r²", "value": "87.43%"}]}]}];
+try {
+ const targets=['circle','work'];
+ blocks.forEach((block,i)=>{const view=document.createElement('div');if(TransformationPlots.render(block,view))document.getElementById(targets[i]).replaceChildren(view);});
+ document.getElementById('notice').textContent='Your choices stay in this tab.';
+} catch (e) {document.getElementById('notice').textContent='Interactive controls could not start. '+e.message;}
+</script><script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body></html>

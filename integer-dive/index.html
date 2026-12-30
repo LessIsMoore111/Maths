@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- TEACHER SETUP: to collect results, search this file for FORM_LINK -->
+<title>The Integer Dive</title>
+<meta name="claude:search" content="An interactive Year 8 maths lesson on integers, styled as a submarine dive through five ocean zones. Students do a timed mental-arithmetic sprint, harder untimed four-operation questions, order of operations (BIDMAS), negative-number operations and BIDMAS with negatives, all self-marking with hints, step-by-step worked solutions, XP and streaks. A deep-ocean cross-section shows the submarine sinking to negative depths as zones are cleared.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: upbeat expedition log, readable on a classroom projector
+   IDEA: a submarine dive; depth below sea level is a negative integer, each ocean zone is one skill
+   PICTURE: an ocean cross-section with depth labels in negative metres; the sub sinks a zone per lock cleared
+   COLOUR and TYPE: deep-ocean teal to near-black, aqua for success, coral for misses, gold treasure; Lilita One + Nunito
+   LAYOUT: sticky diver HUD, ocean hero, five stacked zones, treasure finale */
+:root{color-scheme:dark;--bg:#05161e;--panel:#0b2530;--panel2:#10303d;--line:#1d4352;--ink:#e6f6f8;--mute:#8fb3bd;--aqua:#5ee0e6;--coral:#ff7a59;--gold:#ffcf5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.01em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.btn{background:var(--aqua);color:#032128;border:0;border-radius:12px;padding:12px 18px;font-weight:800;min-height:46px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(4vw,14px);background:rgba(5,22,30,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px);font-size:15px}
+.hud b{font-weight:800;color:var(--aqua)}
+.hud .who{font-family:"Lilita One",sans-serif;font-size:17px;margin-right:auto}
+.zd{display:flex;gap:4px}.zd i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}.zd i.on{background:var(--aqua);border-color:var(--aqua)}
+.snd{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px}
+</style>
+<div class="hud" role="status">
+  <span class="who" id="who">Diver: unnamed</span>
+  <span>Mode <b id="modeTag">Standard</b></span>
+  <span>Depth <b id="depth">0 m</b></span>
+  <span>XP <b id="xp">0</b></span>
+  <span>Streak <b id="streak">0</b></span>
+  <span class="zd" id="zd" aria-label="Zones cleared"></span>
+  <button class="snd" id="snd" aria-pressed="true">Sound on</button>
+</div>
+
+<style>
+.hero{padding:clamp(24px,4vw,52px) max(5vw,16px) 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1240px;margin:auto}
+.hero h1{font-size:clamp(40px,6.5vw,68px)}
+.hero h1 span{display:block;color:var(--aqua)}
+.hero p{color:var(--mute);max-width:52ch}
+.hero .lead{font-size:19px;color:var(--ink)}
+.namein{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+.namein input{flex:1 1 200px;font:16px Nunito,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:46px}
+.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px}.mode span{font-weight:800;margin-right:4px}
+.mode button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 16px;min-height:44px;font-weight:800}
+.mode button[aria-pressed=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.modenote{font-size:15px;margin:0}
+.rules{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:15px;color:var(--mute)}
+.rules li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--aqua);margin-right:10px;vertical-align:middle}
+.ocean{width:100%;max-width:520px;justify-self:center}
+.ocean svg{width:100%;height:auto;display:block;border-radius:18px}
+#sub{transition:transform 1.8s cubic-bezier(.5,0,.3,1)}
+#lid{transform-box:fill-box;transform-origin:0% 100%;transition:transform 1s ease}
+.ocean.done #lid{transform:rotate(-55deg)}
+.ocean .glowc{opacity:0;transition:opacity 1s}.ocean.done .glowc{opacity:1}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.ocean{max-width:380px;order:-1}}
+</style>
+<header class="hero">
+  <div>
+    <h1>The Integer <span>Dive</span></h1>
+    <p class="lead">Treasure lies at the bottom of the ocean trench, 11 000 metres below sea level. That's a depth of −11 000 m.</p>
+    <p>Each ocean zone tests a different integer skill. Clear a zone and the sub sinks deeper. Clear all five to reach the treasure.</p>
+    <form class="namein" id="nameForm">
+      <label for="nm" style="position:absolute;left:-9999px">Diver or crew name</label>
+      <input id="nm" placeholder="Name your sub (e.g. The Negative Nellies)" maxlength="32" autocomplete="off">
+      <button class="btn" type="submit">Start the dive</button>
+    </form>
+    <div class="mode" id="modeSel" role="group" aria-label="Dive mode"><span>Dive mode</span><button data-mode="0" aria-pressed="true">Standard</button><button data-mode="1" aria-pressed="false">Easy · half XP</button></div>
+    <p class="modenote" id="modenote">Standard: full-size numbers and full XP.</p>
+    <ul class="rules">
+      <li>Every answer is a whole number (an integer). Press Check or Enter to mark it.</li>
+      <li>Zone 1 is timed. The deeper zones are not, so take your time.</li>
+      <li>Finding it tough? Switch to Easy mode for smaller numbers (but half the XP).</li>
+      <li>One miss shows a hint. Two misses unlock the full working.</li>
+      <li>For negatives, type a minus sign (-7) or tap the ± button.</li>
+    </ul>
+  </div>
+  <div class="ocean" id="ocean">
+    <svg viewBox="0 0 420 470" role="img" aria-label="Ocean cross-section from sea level down to the trench, with a submarine">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset="1" stop-color="#bfeef2"/></linearGradient>
+        <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bff8f5" stop-opacity=".45"/><stop offset="1" stop-color="#bff8f5" stop-opacity="0"/></linearGradient>
+        <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb18f"/><stop offset=".55" stop-color="#ff7a59"/><stop offset="1" stop-color="#c94a2f"/></linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+      </defs>
+      <rect width="420" height="40" fill="url(#sky)"/>
+      <circle cx="360" cy="18" r="12" fill="#fff4c7"/>
+      <rect y="40" width="420" height="80" fill="#1aa3b5"/>
+      <rect y="120" width="420" height="80" fill="#127d93"/>
+      <rect y="200" width="420" height="80" fill="#0c5269"/>
+      <rect y="280" width="420" height="80" fill="#083748"/>
+      <rect y="360" width="420" height="110" fill="#04202b"/>
+      <path d="M0 40 Q 35 34 70 40 T 140 40 T 210 40 T 280 40 T 350 40 T 420 40" fill="none" stroke="#e8fbff" stroke-width="3"/>
+      <path d="M150 40 L120 150 L175 150 Z M230 40 L215 140 L260 140 Z" fill="url(#ray)"/>
+      <g fill="#0e6476" opacity=".9"><path d="M300 150 q12 -8 24 0 q-12 8 -24 0 l-8 -5 v10 z"/><path d="M340 170 q9 -6 18 0 q-9 6 -18 0 l-6 -4 v8 z"/><path d="M95 95 q10 -7 20 0 q-10 7 -20 0 l-7 -4 v8 z" fill="#0f8796"/></g>
+      <circle cx="350" cy="242" r="4" fill="#ffe9a3"/><circle cx="350" cy="242" r="12" fill="url(#glow)" opacity=".6"/><path d="M350 242 q-10 -10 -20 6" stroke="#4d7d8a" fill="none" stroke-width="2"/><ellipse cx="322" cy="252" rx="14" ry="9" fill="#0a3d4f"/>
+      <g fill="#5ee0e6" opacity=".35"><path d="M110 300 q12 -18 24 0 z"/><path d="M114 300 q-3 12 2 20 M122 300 q0 14 0 22 M130 300 q3 12 -2 20" stroke="#5ee0e6" fill="none"/></g>
+      <path d="M0 470 V438 Q60 430 120 440 Q170 448 210 462 Q240 470 280 455 Q330 436 420 442 V470 Z" fill="#021118"/>
+      <g id="chest" transform="translate(222 438)">
+        <circle class="glowc" cx="18" cy="2" r="34" fill="url(#glow)"/>
+        <rect x="0" y="0" width="36" height="20" rx="3" fill="#8a5a2b" stroke="#ffcf5a" stroke-width="2"/>
+        <g id="lid"><path d="M0 0 V-6 Q18 -18 36 -6 V0 Z" fill="#a06a35" stroke="#ffcf5a" stroke-width="2"/></g>
+        <rect x="15" y="2" width="6" height="7" fill="#ffcf5a"/>
+      </g>
+      <g font-family="Nunito,sans-serif" font-size="12" font-weight="800" fill="#e6f6f8">
+        <text x="8" y="56">0 m · Sunlight</text>
+        <text x="8" y="136">−200 m · Twilight</text>
+        <text x="8" y="216">−1000 m · Midnight</text>
+        <text x="8" y="296">−4000 m · Abyss</text>
+        <text x="8" y="376">−6000 m · Trench</text>
+        <text x="8" y="432" fill="#ffcf5a">−11 000 m</text>
+      </g>
+      <g id="sub" style="transform:translate(250px,26px)">
+        <path d="M44 0 L150 -34 L150 34 Z" fill="url(#beam)" class="beamc"/>
+        <ellipse cx="0" cy="0" rx="46" ry="19" fill="url(#hull)" stroke="#7a2c1a" stroke-width="1.5"/>
+        <rect x="-14" y="-31" width="26" height="15" rx="5" fill="#ff8c6b" stroke="#7a2c1a" stroke-width="1.5"/>
+        <path d="M4 -31 V-42 H14" stroke="#e6f6f8" stroke-width="3" fill="none"/>
+        <g fill="#bff8f5" stroke="#7a2c1a" stroke-width="1.5"><circle cx="-18" cy="0" r="6"/><circle cx="0" cy="0" r="6"/><circle cx="18" cy="0" r="6"/></g>
+        <path d="M-46 0 l-10 -10 v20 z" fill="#c94a2f"/>
+        <path d="M-60 -9 v18" stroke="#e6f6f8" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<style>
+.zone{max-width:1240px;margin:0 auto;padding:clamp(22px,3.5vw,44px) max(5vw,16px);border-top:1px solid var(--line)}
+.zh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:12px}
+.zh h2{font-size:clamp(28px,4vw,42px)}
+.tag{font-size:14px;color:#2a0d05;background:var(--coral);padding:3px 10px;border-radius:99px;font-weight:800}
+.zone.cleared .tag{background:var(--aqua);color:#032128}
+.zh .sub{color:var(--mute);flex-basis:100%;margin:0}
+.brief{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin:10px 0 18px}
+.brief summary{cursor:pointer;padding:12px 0;font-weight:800;color:var(--aqua);min-height:44px}
+.brief ol,.brief ul{margin:0 0 14px;padding-left:22px}.brief li{margin:6px 0}
+.ex{font-size:19px;background:var(--panel2);display:inline-block;padding:6px 12px;border-radius:10px;margin:2px 0}
+.bid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 14px;max-width:620px}
+.bid div{background:var(--panel2);border-radius:12px;padding:10px;text-align:center;font-weight:800;line-height:1.2}
+.bid div b{display:block;font-family:"Lilita One",sans-serif;font-size:28px;font-weight:400;color:var(--aqua)}
+.bid small{font-weight:600;color:var(--mute)}
+.signs{border-collapse:collapse;margin:6px 0 14px;font-size:17px}
+.signs td,.signs th{border:1px solid var(--line);padding:6px 14px;text-align:center}
+.signs th{color:var(--mute);font-weight:600}
+.pos{color:var(--aqua);font-weight:800}.neg{color:var(--coral);font-weight:800}
+.nl{max-width:640px;margin:4px 0 14px}.nl svg{width:100%;height:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.ok{border-color:var(--aqua);box-shadow:inset 0 0 0 1px var(--aqua)}
+.card.rev{border-color:#4d6e78}
+.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.qn{font-size:13px;color:var(--mute);font-weight:800}
+.qp{font-size:26px;font-weight:800;min-height:44px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto}
+.row{display:flex;gap:8px}
+.row input{flex:1;font:20px Nunito,sans-serif;font-weight:800;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px;min-width:0}
+.pm{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:48px;font-size:20px;font-weight:800}
+.fb{font-size:15px;min-height:1.4em}.fb.good{color:var(--aqua)}.fb.no{color:var(--coral)}.fb.near{color:var(--gold)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:40px;font-size:15px}
+.steps{margin:0;padding:10px 12px 10px 30px;background:var(--panel2);border-radius:10px;font-size:16px;line-height:1.75}
+.steps .ar{display:block;color:var(--mute)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+</style>
+
+<section class="zone" id="z0">
+  <div class="zh"><h2>Zone 1: Sunlight sprint</h2><span class="tag" id="tag0">Not cleared</span>
+    <p class="sub">Quick-fire +, −, × and ÷ against the clock. Pick a level from Easy to Ultra. Each level up lasts longer, asks harder questions and pays more XP. Pass any level to dive.</p></div>
+  <details class="brief"><summary>Briefing: speed tricks</summary>
+    <ul>
+      <li><b>Adding:</b> make a ten. 8 + 7 = 8 + 2 + 5 = 15.</li>
+      <li><b>Subtracting:</b> count up from the smaller number. 23 − 17: 17 → 20 is 3, 20 → 23 is 3, so 6.</li>
+      <li><b>Dividing</b> is multiplying backwards. 56 ÷ 8 asks "8 times what is 56?" The answer is 7.</li>
+    </ul>
+  </details>
+<style>
+.sprint{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center}
+.sprint h3{font-size:30px;margin-bottom:8px}
+.durs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.durs button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 16px;min-height:44px;font-weight:800}
+.durs button[aria-pressed=true]{background:var(--aqua);color:#032128;border-color:var(--aqua)}
+.tbar{height:12px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:6px 0 16px}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--coral),var(--gold),var(--aqua));transition:width .1s linear}
+.sq{font-family:"Lilita One",sans-serif;font-size:clamp(48px,9vw,84px);line-height:1.1;margin:8px 0}
+.sin{font:800 clamp(28px,5vw,40px) Nunito,sans-serif;width:min(260px,100%);text-align:center;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.sin.right{border-color:var(--aqua)}.sin.wrong{border-color:var(--coral)}
+.sstat{display:flex;justify-content:space-between;color:var(--mute);font-weight:800}
+.miss{color:var(--mute);font-size:15px}
+.lvls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 16px}
+.lvls button{display:flex;flex-direction:column;gap:2px;align-items:center;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px 8px;min-height:44px;font-size:14px}
+.lvls button b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:24px}
+.lvls button small{color:var(--mute);font-size:13px;line-height:1.3}
+.lvls button .bst{color:var(--aqua);font-weight:800}
+.lvls button[data-lvl="0"] b{color:var(--aqua)}.lvls button[data-lvl="1"] b{color:#9be27a}.lvls button[data-lvl="2"] b{color:var(--gold)}.lvls button[data-lvl="3"] b{color:var(--coral)}
+.lvls button[aria-pressed=true]{border-color:var(--gold);background:#1a3a44}
+.srow{display:flex;gap:8px;justify-content:center}.srow .pm{width:56px}
+@media(max-width:640px){.lvls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+  <div class="sprint" id="sprint"></div>
+</section>
+
+<section class="zone" id="z1">
+  <div class="zh"><h2>Zone 2: Twilight</h2><span class="tag" id="tag1">Not cleared</span>
+    <p class="sub">Bigger numbers, no timer. Use a strategy, and jot working on paper if it helps.</p></div>
+  <details class="brief"><summary>Briefing: break the numbers apart</summary>
+    <ul>
+      <li><b>Partitioning:</b> 47 × 6 = 40 × 6 + 7 × 6 = 240 + 42 = 282.</li>
+      <li><b>Two-digit × two-digit:</b> 34 × 23 = 34 × 20 + 34 × 3 = 680 + 102 = 782.</li>
+      <li><b>Chunking for division:</b> 432 ÷ 6. Take away 6 × 70 = 420, leaving 12. Then 12 ÷ 6 = 2. Answer: 72.</li>
+      <li><b>Adding and subtracting:</b> work hundreds, then tens, then ones.</li>
+    </ul>
+  </details>
+  <div class="grid" id="g1"></div>
+  <div class="foot"><button class="btn ghost" data-new="1">New questions</button></div>
+</section>
+
+<section class="zone" id="z2">
+  <div class="zh"><h2>Zone 3: Midnight</h2><span class="tag" id="tag2">Not cleared</span>
+    <p class="sub">Order of operations (BIDMAS). No negatives yet.</p></div>
+  <details class="brief" open><summary>Briefing: BIDMAS</summary>
+    <div class="bid">
+      <div><b>B</b>Brackets</div>
+      <div><b>I</b>Indices<br><small>powers, like 3²</small></div>
+      <div><b>DM</b>÷ and ×<br><small>left to right</small></div>
+      <div><b>AS</b>+ and −<br><small>left to right</small></div>
+    </div>
+    <ul>
+      <li><span class="ex">3 + 4 × 2 = 3 + 8 = 11</span> (not 14: multiply first)</li>
+      <li><span class="ex">12 ÷ 3 × 2 = 4 × 2 = 8</span> (÷ and × tie, so go left to right)</li>
+      <li><span class="ex">(3 + 4) × 2 = 7 × 2 = 14</span> (brackets win)</li>
+    </ul>
+  </details>
+  <div class="grid" id="g2"></div>
+  <div class="foot"><button class="btn ghost" data-new="2">New questions</button></div>
+</section>
+
+<section class="zone" id="z3">
+  <div class="zh"><h2>Zone 4: The abyss</h2><span class="tag" id="tag3">Not cleared</span>
+    <p class="sub">Below zero. Add, subtract, multiply and divide negative numbers.</p></div>
+  <details class="brief" open><summary>Briefing: the rules of the deep</summary>
+    <div class="nl" id="nl"></div>
+    <ul>
+      <li><b>Adding a negative</b> is the same as subtracting: <span class="ex">7 + (−3) = 7 − 3 = 4</span></li>
+      <li><b>Subtracting a negative</b> is the same as adding: <span class="ex">7 − (−3) = 7 + 3 = 10</span></li>
+      <li><b>Multiplying and dividing:</b> work out the number part, then decide the sign.</li>
+    </ul>
+    <table class="signs"><tr><th></th><th>× or ÷</th><th></th><th>answer</th></tr>
+      <tr><td class="pos">+</td><td></td><td class="pos">+</td><td class="pos">+</td></tr>
+      <tr><td class="neg">−</td><td></td><td class="neg">−</td><td class="pos">+</td></tr>
+      <tr><td class="pos">+</td><td></td><td class="neg">−</td><td class="neg">−</td></tr>
+      <tr><td class="neg">−</td><td></td><td class="pos">+</td><td class="neg">−</td></tr>
+    </table>
+    <p style="margin:0 0 14px">Same signs give a <span class="pos">positive</span> answer. Different signs give a <span class="neg">negative</span> one.</p>
+  </details>
+  <div class="grid" id="g3"></div>
+  <div class="foot"><button class="btn ghost" data-new="3">New questions</button></div>
+</section>
+
+<section class="zone" id="z4">
+  <div class="zh"><h2>Zone 5: The trench</h2><span class="tag" id="tag4">Not cleared</span>
+    <p class="sub">The final boss: BIDMAS with negative numbers. Watch every sign.</p></div>
+  <details class="brief"><summary>Briefing: survive the trench</summary>
+    <ul>
+      <li>Same BIDMAS order. Apply the sign rules at every step.</li>
+      <li>A negative squared is positive: <span class="ex">(−4)² = (−4) × (−4) = 16</span></li>
+      <li>Write each step on a new line so a sign doesn't go missing.</li>
+      <li><span class="ex">−3 + 2 × (−5) = −3 + (−10) = −13</span></li>
+    </ul>
+  </details>
+  <div class="grid" id="g4"></div>
+  <div class="foot"><button class="btn ghost" data-new="4">New questions</button></div>
+</section>
+
+<style>
+.teacher{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 50px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+.teacher h3{font-family:Nunito,sans-serif;font-weight:800;font-size:17px;color:var(--ink);margin-bottom:6px}
+.teacher ul{margin:0;padding-left:20px}
+.modal{position:fixed;inset:0;background:rgba(2,10,14,.82);display:none;place-items:center;z-index:40;padding:16px}
+.modal.show{display:grid}
+.mbox{background:var(--panel);border:2px solid var(--gold);border-radius:18px;max-width:460px;width:100%;padding:28px;text-align:center}
+.mbox h3{font-size:36px;color:var(--gold);margin-bottom:10px}
+.rank{font-family:"Lilita One",sans-serif;font-size:26px;color:var(--aqua);margin:10px 0}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50;width:100%;height:100%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:var(--aqua);color:#032128;font-weight:800;padding:12px 20px;border-radius:12px;z-index:45;transition:transform .35s;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<style>
+.handin pre{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);max-height:320px;overflow:auto}
+[hidden]{display:none!important}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+#hmsg{color:var(--mute);font-size:15px}
+</style>
+<section class="zone handin" id="handin">
+  <h2 style="font-size:clamp(28px,4vw,40px)">Hand in your results</h2>
+  <p style="color:var(--mute)">Finished, or out of time? Send your results to your teacher. You can send them at any point, even if you haven't cleared every zone.</p>
+  <pre id="sumBox" aria-label="Your results summary"></pre>
+  <div class="foot"><a class="btn" id="sendBtn" target="_blank" rel="noopener" hidden>Send to my teacher</a><button class="btn ghost" id="copyBtn">Copy my results</button></div>
+  <p id="hmsg"></p>
+</section>
+
+<footer class="teacher">
+  <h3>For the teacher</h3>
+  <ul>
+    <li>Suggested flow: run the sprint as a whole-class warm-up, then teach each briefing and let students work through that zone. Plan for 50 to 60 minutes.</li>
+    <li>The sprint has four levels: Easy (60 s, target 10), Medium (90 s, target 18), Hard (120 s, target 24) and Ultra (150 s, target 25, with negatives and squares). Harder levels pay more XP per answer plus a bigger bonus for passing. Passing any level clears the zone.</li>
+    <li><b>Easy mode</b> uses smaller numbers and shorter BIDMAS questions in zones 2 to 5, for half XP, and selects the Easy sprint level. Switching mode gives fresh questions in any zone not yet cleared. Results show which mode each zone was done in.</li>
+    <li>Questions are randomly generated, so "New questions" gives fresh practice and neighbours get different numbers.</li>
+    <li>"Show me how" steps through BIDMAS one operation at a time. Try covering the screen and asking the class to predict the next step.</li>
+  </ul>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mbox">
+  <h3 id="mt">Treasure found!</h3><p id="msum"></p><div class="rank" id="mrank"></div>
+  <button class="btn" id="mclose">Back to the surface</button> <a class="btn ghost" href="#handin" id="mhand">Send my results</a>
+</div></div>
+<div class="toast" id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+/* ===== TEACHER SETUP =====================================================
+   To have results sent to you, paste your Google Form (or Microsoft Form)
+   pre-filled link between the quotes below. Leave it empty to show only
+   a "Copy my results" button. Placeholders the page fills in:
+   zzLESSON  zzXP  zzZONES  zzFIRST  zzBREAKDOWN  zzTRICKY
+   ======================================================================== */
+const FORM_LINK="";
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const num=(v,first=true)=>v<0?(first?'−'+(-v):'(−'+(-v)+')'):String(v);
+const SY={'+':'+','-':'−','×':'×','÷':'÷'};
+
+/* ---------- expression engine: parse, render, solve step by step ---------- */
+function parseT(src){const T=src.match(/\d+|[a-z]|[-+×÷()²]/g);let i=0;const pk=()=>T[i],eat=()=>T[i++];
+  const atom=()=>{const t=eat();if(t==='('){const e=expr();eat();e.p=true;return e}return /\d/.test(t)?{t:'n',v:+t}:{t:'v',k:t}};
+  const pow=()=>{let a=atom();while(pk()==='²'){eat();a={t:'o',o:'^',l:a,r:{t:'n',v:2}}}return a};
+  const term=()=>{let a=pow();while(pk()==='×'||pk()==='÷'){const o=eat();a={t:'o',o,l:a,r:pow()}}return a};
+  function expr(){let a=term();while(pk()==='+'||pk()==='-'){const o=eat();a={t:'o',o,l:a,r:term()}}return a}
+  return expr()}
+const subst=(n,V)=>n.t==='v'?{t:'n',v:V[n.k]}:n.t==='n'?{t:'n',v:n.v}:{t:'o',o:n.o,p:n.p,l:subst(n.l,V),r:subst(n.r,V)};
+function rn(n,first=true){if(n.t==='n')return num(n.v,first);const s=n.o==='^'?rn(n.l,false)+'²':rn(n.l,n.p?true:first)+' '+SY[n.o]+' '+rn(n.r,false);return n.p?'('+s+')':s}
+const LBL={'^':'Indices','×':'Multiply','÷':'Divide','+':'Add','-':'Subtract'},RK={'^':0,'×':1,'÷':1,'+':2,'-':2};
+function solve(root){const t=JSON.parse(JSON.stringify(root)),steps=[];let g=0;
+  while(t.t!=='n'&&g++<30){const c=[];let pos=0;
+    (function w(n,par){if(n.t!=='o')return;const ip=par||!!n.p;w(n.l,ip);const me=pos++;if(n.l.t==='n'&&n.r.t==='n')c.push({n,par:ip,pos:me});w(n.r,ip)})(t,false);
+    c.sort((a,b)=>(a.par?0:1)-(b.par?0:1)||RK[a.n.o]-RK[b.n.o]||a.pos-b.pos);
+    const{n,par}=c[0],a=n.l.v,b=n.r.v,o=n.o;let v;
+    if(o==='+')v=a+b;else if(o==='-')v=a-b;else if(o==='×')v=a*b;else if(o==='^')v=a*a;else{if(!b||a%b)return null;v=a/b}
+    const op=o==='^'?`${num(a,false)}² = ${num(v)}`:`${num(a)} ${SY[o]} ${num(b,false)} = ${num(v)}`;
+    for(const k in n)delete n[k];n.t='n';n.v=v;
+    steps.push({lab:par?'Brackets':LBL[o],op,ex:rn(t),v})}
+  return{v:t.v,steps}}
+function genExpr(tpl,neg){for(let tries=0;tries<4000;tries++){const V={};let negs=0;
+    for(const k of new Set(tpl.match(/[a-z]/g))){let v=R(neg?1:2,S.easy?(neg?6:9):12);if(neg&&Math.random()<.55){v=-v;negs++}V[k]=v}
+    if(neg&&!negs)continue;
+    const e=subst(parseT(tpl),V),r=solve(e);if(!r)continue;
+    if(r.steps.some(s=>neg?Math.abs(s.v)>(S.easy?60:300):(s.v<0||s.v>(S.easy?100:300))))continue;
+    if(!neg&&r.v===0)continue;
+    return{e,r}}return null}
+function exprQ(tpl,neg){const g=genExpr(tpl,neg);if(!g)return null;const{e,r}=g,f=r.steps[0];
+  return{p:rn(e),a:r.v,h:`Start with ${f.op.split(' = ')[0]}. ${f.lab==='Brackets'?'Brackets come first.':f.lab==='Indices'?'Indices come before × ÷ + −.':(f.lab==='Multiply'||f.lab==='Divide')?'× and ÷ come before + and −, working left to right.':'Only + and − are left, so work left to right.'}`,
+    s:r.steps.map(s=>`<b>${s.lab}:</b> ${s.op}<span class="ar">→ ${s.ex}</span>`).concat(`<b>Answer: ${num(r.v)}</b>`)}}
+const T_POS=['a + b × c','a × b - c','(a + b) × c','a - b ÷ c','a × b + c × d','(a - b) × c + d','a + b²','a² - b × c','(a + b) ÷ c','a ÷ b × c','a × (b + c) - d','a + b × c - d','(a + b × c) ÷ d','a² ÷ b + c','a - (b - c) × d'];
+const T_POS_E=['a + b × c','a × b + c','(a + b) × c','a × b - c','a × (b + c)','a + b ÷ c','a² + b','(a - b) × c','a ÷ b + c','a + b - c'];
+const T_NEG_E=['a + b × c','a × b + c','(a + b) × c','a - b × c','a ÷ b + c','a² + b','a × (b + c)','a + b - c','(a - b) ÷ c'];
+const T_NEG=['a + b × c','a × b - c','(a + b) × c','a - b × c','a × b + c × d','(a - b) × c','a² + b','a + b²','(a + b) ÷ c','a ÷ b - c','a × (b - c)','a - b ÷ c + d','a² - b × c','(a - b)² + c'];
+
+/* ---------- worked-step helpers for zone 2 and 4 ---------- */
+const P=()=>S.easy?R(1,9):R(2,15),MD=()=>S.easy?R(2,5):R(2,12);
+const G={
+1:[
+  ()=>{const a=R(125,689),b=R(125,899-a+125),h=[Math.floor(a/100),Math.floor(b/100)],t=[Math.floor(a/10)%10,Math.floor(b/10)%10],o=[a%10,b%10];return{p:`${a} + ${b}`,a:a+b,h:'Add the hundreds, then the tens, then the ones, and combine.',s:[`Hundreds: ${h[0]*100} + ${h[1]*100} = ${(h[0]+h[1])*100}`,`Tens: ${t[0]*10} + ${t[1]*10} = ${(t[0]+t[1])*10}`,`Ones: ${o[0]} + ${o[1]} = ${o[0]+o[1]}`,`Total: ${(h[0]+h[1])*100} + ${(t[0]+t[1])*10} + ${o[0]+o[1]} = <b>${a+b}</b>`]}},
+  ()=>{const a=R(420,980),b=R(128,a-60),bh=Math.floor(b/100)*100,bt=Math.floor(b/10)%10*10,bo=b%10;return{p:`${a} − ${b}`,a:a-b,h:`Take away ${bh}, then ${bt}, then ${bo}.`,s:[`${a} − ${bh} = ${a-bh}`,`${a-bh} − ${bt} = ${a-bh-bt}`,`${a-bh-bt} − ${bo} = <b>${a-b}</b>`]}},
+  ()=>{const a=R(23,98),b=R(3,9),t=Math.floor(a/10)*10,o=a%10;return{p:`${a} × ${b}`,a:a*b,h:`Split ${a} into ${t} + ${o}.`,s:[`${t} × ${b} = ${t*b}`,`${o} × ${b} = ${o*b}`,`${t*b} + ${o*b} = <b>${a*b}</b>`]}},
+  ()=>{const a=R(14,39),b=R(12,29),t=Math.floor(b/10)*10,o=b%10;return{p:`${a} × ${b}`,a:a*b,h:`Split ${b} into ${t} + ${o}, then multiply ${a} by each part.`,s:[`${a} × ${t} = ${a*t}`,`${a} × ${o} = ${a*o}`,`${a*t} + ${a*o} = <b>${a*b}</b>`]}},
+  ()=>{const b=R(3,9),q=R(21,99),a=b*q,big=Math.floor(q/10)*10;return{p:`${a} ÷ ${b}`,a:q,h:`How many lots of ${b} make ${a}? Take away a big chunk first, like ${b} × ${big}.`,s:[`${b} × ${big} = ${b*big}`,`${a} − ${b*big} = ${a-b*big}`,`${a-b*big} ÷ ${b} = ${q-big}`,`${big} + ${q-big} = <b>${q}</b>`]}},
+  ()=>{const b=R(11,15),q=R(6,15),a=b*q;return{p:`${a} ÷ ${b}`,a:q,h:`Try multiples of ${b}: ${b}, ${2*b}, ${3*b}...`,s:[`Estimate: ${b} × 10 = ${b*10}, which is ${a>=b*10?'less than or equal to':'more than'} ${a}.`,`Adjust: ${b} × ${q} = ${a}`,`<b>Answer: ${q}</b>`]}}
+],
+3:[
+  ()=>{const a=P(),b=P(),v=-a+b;return{p:`−${a} + ${b}`,a:v,h:'Picture a number line. Start below zero; adding moves you right (up).',s:[`Start at −${a}.`,`Adding ${b} moves ${b} to the right.`,`<b>Answer: ${num(v)}</b>`]}},
+  ()=>{const a=P(),b=P(),v=a-b;return{p:`${a} + (−${b})`,a:v,h:'Adding a negative is the same as subtracting.',s:[`Adding a negative is subtracting: ${a} + (−${b}) = ${a} − ${b}`,`<b>Answer: ${num(v)}</b>`]}},
+  ()=>{const a=P(),b=P(),v=a+b;return{p:`${a} − (−${b})`,a:v,h:'Subtracting a negative is the same as adding.',s:[`Subtracting a negative is adding: ${a} − (−${b}) = ${a} + ${b}`,`<b>Answer: ${v}</b>`]}},
+  ()=>{const a=P(),b=P(),v=-a-b;return{p:`−${a} − ${b}`,a:v,h:'You start below zero, and subtracting takes you further down.',s:[`Start at −${a}.`,`Subtracting ${b} moves ${b} further left.`,`<b>Answer: ${num(v)}</b>`]}},
+  ()=>{const a=S.easy?R(2,7):R(3,12),b=R(a+2,S.easy?12:25),v=a-b;return{p:`${a} − ${b}`,a:v,h:`You're taking away more than you have, so you go past zero.`,s:[`${a} − ${a} = 0 gets you to zero.`,`You still have ${b-a} to take away, so you go ${b-a} below zero.`,`<b>Answer: ${num(v)}</b>`]}},
+  ()=>{const a=MD(),b=MD();return{p:`−${a} × ${b}`,a:-a*b,h:'Different signs give a negative answer.',s:[`Number part: ${a} × ${b} = ${a*b}`,`Signs: − and + are different, so the answer is negative.`,`<b>Answer: −${a*b}</b>`]}},
+  ()=>{const a=MD(),b=MD();return{p:`−${a} × (−${b})`,a:a*b,h:'Same signs give a positive answer.',s:[`Number part: ${a} × ${b} = ${a*b}`,`Signs: − and − are the same, so the answer is positive.`,`<b>Answer: ${a*b}</b>`]}},
+  ()=>{const b=MD(),q=MD(),neg2=Math.random()<.5;return neg2?{p:`−${b*q} ÷ (−${b})`,a:q,h:'Same signs give a positive answer.',s:[`Number part: ${b*q} ÷ ${b} = ${q}`,`Signs: − and − are the same, so the answer is positive.`,`<b>Answer: ${q}</b>`]}:{p:`${b*q} ÷ (−${b})`,a:-q,h:'Different signs give a negative answer.',s:[`Number part: ${b*q} ÷ ${b} = ${q}`,`Signs: + and − are different, so the answer is negative.`,`<b>Answer: −${q}</b>`]}}
+]};
+const G1E=[
+  ()=>{const a=R(12,58),b=R(12,39),t=[Math.floor(a/10)*10,Math.floor(b/10)*10];return{p:`${a} + ${b}`,a:a+b,h:'Add the tens first, then the ones.',s:[`Tens: ${t[0]} + ${t[1]} = ${t[0]+t[1]}`,`Ones: ${a%10} + ${b%10} = ${a%10+b%10}`,`${t[0]+t[1]} + ${a%10+b%10} = <b>${a+b}</b>`]}},
+  ()=>{const a=R(40,99),b=R(11,a-10),bt=Math.floor(b/10)*10,bo=b%10;return{p:`${a} − ${b}`,a:a-b,h:`Take away ${bt} first, then ${bo}.`,s:[`${a} − ${bt} = ${a-bt}`,`${a-bt} − ${bo} = <b>${a-b}</b>`]}},
+  ()=>{const a=R(12,29),b=R(2,5),t=Math.floor(a/10)*10,o=a%10;return{p:`${a} × ${b}`,a:a*b,h:`Split ${a} into ${t} + ${o}.`,s:[`${t} × ${b} = ${t*b}`,`${o} × ${b} = ${o*b}`,`${t*b} + ${o*b} = <b>${a*b}</b>`]}},
+  ()=>{const a=R(2,9),b=R(2,5);return{p:`${a*10} × ${b}`,a:a*10*b,h:`Work out ${a} × ${b}, then make it 10 times bigger.`,s:[`${a} × ${b} = ${a*b}`,`${a*10} is ten times ${a}, so the answer is ten times ${a*b}`,`<b>Answer: ${a*b*10}</b>`]}},
+  ()=>{const b=R(2,5),q=R(11,20),a=b*q;return{p:`${a} ÷ ${b}`,a:q,h:`Take away 10 lots of ${b} first.`,s:[`${b} × 10 = ${b*10}`,`${a} − ${b*10} = ${a-b*10}`,`${a-b*10} ÷ ${b} = ${q-10}`,`10 + ${q-10} = <b>${q}</b>`]}},
+  ()=>{const b=R(2,9),q=R(2,10),a=b*q;return{p:`${a} ÷ ${b}`,a:q,h:`Think: ${b} × ? = ${a}`,s:[`${b} × ${q} = ${a}`,`<b>Answer: ${q}</b>`]}}
+];
+const G1N=G[1];G[1]=()=>S.easy?G1E:G1N;
+G[2]=()=>shuffle(S.easy?T_POS_E:T_POS).slice(0,6).map(t=>()=>exprQ(t,false));
+G[4]=()=>shuffle(S.easy?T_NEG_E:T_NEG).slice(0,6).map(t=>()=>exprQ(t,true));
+
+/* ---------- state, sound, HUD ---------- */
+const S={xp:0,streak:0,first:0,answered:0,cleared:[0,0,0,0,0],rooms:{},snd:true,done:0};
+const DEPTH=['0 m','−200 m','−1000 m','−4000 m','−6000 m','−11 000 m'],SUBY=[26,92,172,252,332,405];
+let ac;function beep(fs,d=.09,type='sine',vol=.08){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d*1.8);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*2)})}catch(e){}}
+const sOk=()=>beep([700,1050]),sBad=()=>beep([240,170],.13,'sawtooth',.05),sWin=()=>beep([392,523,659,784,1047],.1,'triangle');
+$('#snd').onclick=e=>{S.snd=!S.snd;e.target.textContent=S.snd?'Sound on':'Sound off';e.target.setAttribute('aria-pressed',S.snd)};
+function hud(){try{handin()}catch(e){}const n=S.cleared.reduce((a,b)=>a+b,0);$('#xp').textContent=S.xp;$('#streak').textContent=S.streak;$('#depth').textContent=DEPTH[n];$('#zd').innerHTML=S.cleared.map(c=>`<i class="${c?'on':''}"></i>`).join('');$('#sub').style.transform=`translate(250px,${SUBY[n]}px)`}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+$('#nameForm').onsubmit=e=>{e.preventDefault();$('#who').textContent='Sub: '+($('#nm').value.trim()||'The Negative Nellies');sOk();$('#z0').scrollIntoView({behavior:'smooth'})};
+const ZN=['Sunlight','Twilight','Midnight','Abyss','Trench'];
+function clearZone(k){if(S.cleared[k])return;S.cleared[k]=1;$('#z'+k).classList.add('cleared');$('#tag'+k).textContent='Cleared';sWin();hud();
+  const n=S.cleared.reduce((a,b)=>a+b,0);toast(n<5?`${ZN[k]} zone cleared! Diving to ${DEPTH[n]}`:'All zones cleared! Reaching the trench floor...');if(n===5)setTimeout(finale,1200)}
+
+/* ---------- number line in briefing ---------- */
+{let s='<svg viewBox="0 0 640 96" role="img" aria-label="Number line showing 3 plus negative 5 equals negative 2"><line x1="10" y1="60" x2="630" y2="60" stroke="#8fb3bd" stroke-width="2"/>';
+ for(let i=-10;i<=10;i++){const x=320+i*30;s+=`<line x1="${x}" y1="${i?54:48}" x2="${x}" y2="${i?66:72}" stroke="${i?'#8fb3bd':'#e6f6f8'}" stroke-width="2"/><text x="${x}" y="88" fill="${i<0?'#ff7a59':i>0?'#5ee0e6':'#e6f6f8'}" font-size="13" font-weight="800" text-anchor="middle" font-family="Nunito,sans-serif">${i<0?'−'+(-i):i}</text>`}
+ s+=`<path d="M410 52 Q 335 0 260 52" fill="none" stroke="#ffcf5a" stroke-width="3"/><path d="M260 52 l2 -11 l8 7 z" fill="#ffcf5a"/><circle cx="410" cy="60" r="6" fill="#5ee0e6"/><circle cx="260" cy="60" r="6" fill="#ff7a59"/><text x="335" y="16" fill="#ffcf5a" font-size="15" font-weight="800" text-anchor="middle" font-family="Nunito,sans-serif">3 + (−5) = −2: start at 3, move 5 left</text></svg>`;
+ $('#nl').innerHTML=s}
+
+/* ---------- Zone 1: timed sprint, four levels ---------- */
+const LV=[
+  {n:'Easy',dur:60,tgt:10,xp:5,bonus:20,d:'Add to 10, ×2 ×3 ×4 ×5 ×10 tables'},
+  {n:'Medium',dur:90,tgt:18,xp:10,bonus:50,d:'Add to 25, all tables to 12'},
+  {n:'Hard',dur:120,tgt:24,xp:15,bonus:100,d:'2-digit + and −, bigger × and ÷'},
+  {n:'Ultra',dur:150,tgt:25,xp:25,bonus:200,d:'Negatives and squares, all mixed'}];
+const SP={lvl:1,L:1,score:0,wrong:0,miss:[],q:null,end:0,iv:0,running:0,best:{},passed:{}};
+const sg=()=>Math.random()<.5?-1:1;
+function spQ(L){const t=R(0,3);
+  if(L===0){if(t===0){const a=R(1,10),b=R(1,10);return{p:`${a} + ${b}`,a:a+b}}if(t===1){const a=R(5,20),b=R(1,a);return{p:`${a} − ${b}`,a:a-b}}const m=pick([2,3,4,5,10]),n=R(1,10);return t===2?{p:`${m} × ${n}`,a:m*n}:{p:`${m*n} ÷ ${m}`,a:n}}
+  if(L===1){if(t===0){const a=R(3,25),b=R(3,25);return{p:`${a} + ${b}`,a:a+b}}if(t===1){const a=R(8,40),b=R(2,a-1);return{p:`${a} − ${b}`,a:a-b}}if(t===2){const a=R(2,12),b=R(2,12);return{p:`${a} × ${b}`,a:a*b}}const b=R(2,12),q=R(2,12);return{p:`${b*q} ÷ ${b}`,a:q}}
+  if(L===2){if(t===0){const a=R(15,99),b=R(15,99);return{p:`${a} + ${b}`,a:a+b}}if(t===1){const a=R(30,99),b=R(11,a-1);return{p:`${a} − ${b}`,a:a-b}}if(t===2){if(Math.random()<.5){const a=R(11,25),b=R(2,5);return{p:`${a} × ${b}`,a:a*b}}const a=R(6,12),b=R(6,12);return{p:`${a} × ${b}`,a:a*b}}const b=R(3,12),q=R(6,15);return{p:`${b*q} ÷ ${b}`,a:q}}
+  const u=R(0,4);
+  if(u===0){const a=sg()*R(2,20),b=sg()*R(2,20);return{p:`${num(a)} + ${num(b,false)}`,a:a+b}}
+  if(u===1){const a=sg()*R(2,15),b=sg()*R(2,15);return{p:`${num(a)} − ${num(b,false)}`,a:a-b}}
+  if(u===2){const a=sg()*R(2,12),b=sg()*R(2,12);return{p:`${num(a)} × ${num(b,false)}`,a:a*b}}
+  if(u===3){const b=sg()*R(2,12),q=sg()*R(2,12);return{p:`${num(b*q)} ÷ ${num(b,false)}`,a:q}}
+  const a=R(2,15),n=Math.random()<.4;return{p:n?`(−${a})²`:`${a}²`,a:a*a}}
+const lvlPicker=()=>`<div class="lvls">${LV.map((l,i)=>`<button data-lvl="${i}" aria-pressed="${i===SP.lvl}"><b>${l.n}</b><span>${l.dur} s · target ${l.tgt}</span><span>${l.xp} XP each + ${l.bonus} bonus</span><small>${l.d}</small>${SP.best[i]!=null?`<small class="bst">Best: ${SP.best[i]}${SP.passed[i]?' ✓':''}</small>`:''}</button>`).join('')}</div><button class="btn" id="spGo">Start the ${LV[SP.lvl].n} sprint</button>`;
+function spIntro(){$('#sprint').innerHTML=`<h3>Pick your sprint level</h3><p>Pass any level to clear the zone. Harder levels last longer and earn more XP.</p>${lvlPicker()}`}
+function spStart(){const L=LV[SP.lvl];SP.L=SP.lvl;SP.running=1;SP.score=0;SP.wrong=0;SP.miss=[];SP.end=performance.now()+L.dur*1000;const ultra=SP.L===3;
+  $('#sprint').innerHTML=`<div class="sstat"><span>${L.n} · Correct <span id="spc" style="color:var(--aqua)">0</span> / ${L.tgt}</span><span id="spt">${L.dur}s</span></div><div class="tbar"><i id="spb" style="width:100%"></i></div>
+  <div class="sq" id="spq"></div><div class="srow">${ultra?'<button class="pm" id="sppm" aria-label="Toggle minus sign">±</button>':''}<input class="sin" id="spi" inputmode="${ultra?'text':'numeric'}" autocomplete="off" aria-label="Your answer"></div><p class="miss">Press Enter to submit. Wrong answers just move on.</p>`;
+  spNext();$('#spi').focus();clearInterval(SP.iv);SP.iv=setInterval(()=>{const left=Math.max(0,SP.end-performance.now());$('#spt').textContent=Math.ceil(left/1000)+'s';$('#spb').style.width=left/(L.dur*10)+'%';if(!left)spEnd()},100)}
+function spNext(){SP.q=spQ(SP.L);$('#spq').textContent=SP.q.p;$('#spi').value=''}
+function spSubmit(){const i=$('#spi'),v=i.value.replace(/[−–—]/g,'-').replace(/\s/g,'');if(!v)return;const ok=/^-?\d+$/.test(v)&&+v===SP.q.a;i.classList.remove('right','wrong');void i.offsetWidth;i.classList.add(ok?'right':'wrong');
+  if(ok){SP.score++;S.xp+=LV[SP.L].xp;S.streak++;sOk()}else{SP.wrong++;SP.miss.push(`${SP.q.p} = ${num(SP.q.a)} (you said ${v})`);S.streak=0;sBad()}$('#spc').textContent=SP.score;hud();spNext();i.focus()}
+function spEnd(){clearInterval(SP.iv);SP.running=0;const L=LV[SP.L],pass=SP.score>=L.tgt;
+  SP.best[SP.L]=Math.max(SP.best[SP.L]||0,SP.score);if(pass){SP.passed[SP.L]=1;S.xp+=L.bonus}
+  $('#sprint').innerHTML=`<h3 style="color:var(${pass?'--aqua':'--coral'})">${pass?`${L.n} level passed! +${L.bonus} XP bonus`:'Out of air!'}</h3><p><b>${SP.score}</b> correct, ${SP.wrong} wrong, in ${L.dur} seconds. ${pass?(SP.L<3?'Ready for the next level up?':'Ultra cleared. Absolute legend.'):`You need ${L.tgt} to pass ${L.n}.`}</p>
+  ${SP.miss.length?`<p class="miss">To review: ${SP.miss.slice(0,8).join(' · ')}</p>`:''}${lvlPicker()}`;
+  if(pass&&SP.L<3){SP.lvl=SP.L+1;document.querySelectorAll('#sprint [data-lvl]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.lvl===SP.lvl));$('#spGo').textContent=`Start the ${LV[SP.lvl].n} sprint`}
+  hud();if(pass)clearZone(0)}
+function spLine(){const lv=[3,2,1,0].find(i=>SP.passed[i]);const at=lv!=null?lv:[3,2,1,0].find(i=>SP.best[i]!=null);
+  return at==null?'Timed sprint: not attempted':`Timed sprint: ${LV[at].n}, best ${SP.best[at]} correct in ${LV[at].dur}s (target ${LV[at].tgt})`}
+$('#sprint').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='spGo')spStart();
+  else if(b.id==='sppm'){const i=$('#spi'),v=i.value.trim();i.value=v.startsWith('-')?v.slice(1):'-'+v;i.focus()}
+  else if(b.dataset.lvl){SP.lvl=+b.dataset.lvl;document.querySelectorAll('#sprint [data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#spGo').textContent=`Start the ${LV[SP.lvl].n} sprint`}});
+$('#sprint').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='spi')spSubmit()});
+
+/* ---------- Zones 2-5: self-marking cards ---------- */
+function build(k){if(S.rooms[k])(S.old[k]=S.old[k]||[]).push(...S.rooms[k].filter(q=>q.done||q.tries));const gens=Array.isArray(G[k])?G[k]:G[k]();const qs=[];for(const g of gens){let q=g(),n=0;while(!q&&n++<5)q=g();if(q)qs.push({...q,tries:0,done:0,easy:S.easy})}
+  S.rooms[k]=qs;const negZone=k>=3;
+  $('#g'+k).innerHTML=qs.map((q,i)=>`<div class="card" id="c${k}-${i}">
+  <div class="qn">Question ${i+1}</div><div class="qp">${q.p} =</div>
+  <div class="row">${negZone?`<button class="pm" data-pm="${k}-${i}" aria-label="Toggle minus sign">±</button>`:''}<input id="in${k}-${i}" inputmode="${negZone?'text':'numeric'}" aria-label="Answer to question ${i+1}" autocomplete="off" spellcheck="false"><button class="btn" data-k="${k}" data-i="${i}">Check</button></div>
+  <div class="fb" id="fb${k}-${i}" aria-live="polite"></div>
+  <div class="tools"><button hidden data-h="${k}-${i}">Hint</button><button hidden data-sol="${k}-${i}">Show me how</button></div>
+  <ol class="steps" id="st${k}-${i}" hidden>${q.s.map(x=>`<li>${x}</li>`).join('')}</ol></div>`).join('')}
+
+function check(k,i){const q=S.rooms[k][i];if(q.done)return;const inp=$(`#in${k}-${i}`),fb=$(`#fb${k}-${i}`),card=$(`#c${k}-${i}`);
+  const raw=inp.value.replace(/[−–—]/g,'-').replace(/[\s,]/g,''),say=(t,c)=>{fb.className='fb '+c;fb.innerHTML=t};
+  if(!raw)return say('Type an answer first.','near');
+  if(!/^[-+]?\d+$/.test(raw))return say('Just the whole number, like 42 or -7.','near');
+  if(+raw!==q.a){q.tries++;S.streak=0;sBad();card.classList.remove('bad');void card.offsetWidth;card.classList.add('bad');
+    const signOnly=Math.abs(+raw)===Math.abs(q.a);
+    say(signOnly?'So close! The number is right, but check the sign.':q.tries>=2?'Not yet. Check the working, or try again.':'Not quite. Have a look at the hint.',signOnly?'near':'no');
+    card.querySelector('[data-h]').hidden=false;if(q.tries>=2)card.querySelector('[data-sol]').hidden=false;hud();return}
+  q.done=1;let pts=Math.max(100-40*q.tries,20)+(S.streak>=2?Math.min(S.streak*10,50):0);if(q.easy)pts=Math.round(pts/2);S.streak++;S.xp+=pts;S.answered++;if(!q.tries)S.first++;
+  card.classList.add('ok');inp.disabled=true;say(`${pick(['Spot on!','Smooth sailing.','Nailed it.','Deep thinking!','Perfect dive.'])} +${pts} XP${S.streak>=3?` · ${S.streak} in a row`:''}`,'good');sOk();hud();zoneDone(k)}
+function zoneDone(k){if(S.rooms[k].every(q=>q.done))clearZone(k)}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const id=x=>x.split('-').map(Number);
+  if(t.dataset.k&&t.dataset.i!==undefined)check(+t.dataset.k,+t.dataset.i);
+  else if(t.dataset.pm){const inp=$('#in'+t.dataset.pm);if(inp.disabled)return;inp.value=inp.value.trim().startsWith('-')?inp.value.trim().slice(1):'-'+inp.value.trim();inp.focus()}
+  else if(t.dataset.h){const[k,i]=id(t.dataset.h),fb=$(`#fb${k}-${i}`);fb.className='fb near';fb.innerHTML='Hint: '+S.rooms[k][i].h}
+  else if(t.dataset.sol){const[k,i]=id(t.dataset.sol),q=S.rooms[k][i];$(`#st${k}-${i}`).hidden=false;if(!q.done){q.done=1;q.rev=1;S.answered++;$(`#c${k}-${i}`).classList.add('rev');$(`#in${k}-${i}`).disabled=true;const fb=$(`#fb${k}-${i}`);fb.className='fb';fb.textContent='Working revealed. No XP, but it still counts towards the zone.';zoneDone(k)}}
+  else if(t.dataset.new)build(+t.dataset.new)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^in\d-\d+$/.test(e.target.id||'')){const[k,i]=e.target.id.slice(2).split('-').map(Number);check(k,i)}});
+
+/* ---------- easy / standard mode ---------- */
+$('#modeSel').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;const easy=b.dataset.mode==='1';if(easy===!!S.easy)return;
+  if(SP.running){toast('Finish the sprint before switching mode.');return}
+  S.easy=easy;document.querySelectorAll('#modeSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#modeTag').textContent=easy?'Easy':'Standard';
+  $('#modenote').textContent=easy?'Easy: smaller numbers and simpler questions in every zone. You earn half XP.':'Standard: full-size numbers and full XP.';
+  [1,2,3,4].forEach(k=>{if(!S.cleared[k])build(k)});SP.lvl=easy?0:Math.max(SP.lvl,1);spIntro();hud();
+  toast(easy?'Easy mode on: smaller numbers, half XP':'Standard mode on: full XP');sOk()});
+
+/* ---------- finale ---------- */
+function finale(){$('#ocean').classList.add('done');$('#ocean').scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{sWin();confetti();const rank=S.xp>=2200?'Trench Legend':S.xp>=1600?'Deep-Sea Pilot':S.xp>=1000?'Reef Diver':'Sea Cadet (keep practising!)';
+    $('#msum').innerHTML=`Your sub reached <b>−11 000 m</b> with <b>${S.xp} XP</b>. You got <b>${S.first} of ${S.answered}</b> zone questions right on the first try.`;$('#mrank').textContent=rank;$('#modal').classList.add('show');$('#mclose').focus()},1600)}
+$('#mclose').onclick=()=>$('#modal').classList.remove('show');
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('#fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#5ee0e6','#ffcf5a','#ff7a59','#e6f6f8'],P=Array.from({length:160},()=>({x:Math.random()*c.width,y:c.height+20+Math.random()*c.height*.4,vx:(Math.random()-.5)*2,vy:-(2+Math.random()*4),r:2+Math.random()*6,c:pick(cols)}));
+  let f=0;const tick=()=>{x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx+Math.sin((f+p.r*10)/12)*.6;p.y+=p.vy;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.strokeStyle=p.c;x.lineWidth=2;x.stroke()});if(++f<260)requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height)};tick()}
+
+const LESSON='Integer Dive (integers)',NAMES=['Sunlight sprint','Twilight (bigger numbers)','Midnight (BIDMAS)','Abyss (negative numbers)','Trench (BIDMAS with negatives)'];
+
+/* ---------- hand in results ---------- */
+S.old={};
+function handin(){const r=results(),box=document.getElementById('sumBox');if(!box)return;
+  box.textContent=`${r.zzLESSON}\nXP: ${r.zzXP}\nZones cleared: ${r.zzZONES}\nFirst-try correct: ${r.zzFIRST}\n\n${r.zzBREAKDOWN.split(' | ').join('\n')}\n\nTricky questions: ${r.zzTRICKY}`;
+  const a=document.getElementById('sendBtn');if(FORM_LINK){a.hidden=false;a.href=formUrl(r)}else{a.hidden=true;document.getElementById('hmsg').textContent='Your teacher hasn\'t connected a results form yet. Use "Copy my results" and paste them wherever your teacher asks.'}}
+const plainQ=h=>h.replace(/<span class="fr"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g,' $1/$2').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+function results(){const zones=S.cleared.reduce((a,b)=>a+b,0);let ft=0,tot=0;const flags=[],br=[spLine()],tr=[];
+  for(const k of [1,2,3,4]){const all=[...(S.old[k]||[]),...(S.rooms[k]||[])],done=all.filter(q=>q.done).length,f=all.filter(q=>q.done&&!q.tries&&!q.rev).length,rev=all.filter(q=>q.rev).length;ft+=f;tot+=done;
+    br.push(`${NAMES[k]}: ${f}/${all.length} first try${rev?`, ${rev} needed working`:''}${done<all.length?`, ${all.length-done} unfinished`:''}${all.length&&all.every(q=>q.easy)?' (easy)':all.some(q=>q.easy)?' (mixed)':''}`);flags.push(...all.filter(q=>q.done||q.tries).map(q=>!!q.easy));
+    all.forEach(q=>{if(q.tries||q.rev){let t=plainQ(q.p);if(t.length>70)t=t.slice(0,67)+'...';tr.push(`${t}${q.lab?' ['+q.lab+']':''} (${q.rev?'needed working':q.tries+' wrong '+(q.tries>1?'tries':'try')}${!q.done?', unfinished':''})`)}})}
+  return{zzLESSON:LESSON,zzXP:String(S.xp),zzZONES:`${zones} of 5${flags.length&&flags.every(x=>x)?', easy mode':flags.some(x=>x)?', mixed modes':''}`,zzFIRST:`${ft} of ${tot} answered${tot?` (${Math.round(ft/tot*100)}%)`:''}`,zzBREAKDOWN:br.join(' | '),zzTRICKY:tr.slice(0,12).join('; ')||'None'}}
+function formUrl(r){let u=FORM_LINK.trim();for(const[k,v]of Object.entries(r))u=u.replace(new RegExp('(=|%22|")'+k+'(?=&|%22|"|$)','g'),(m,p)=>p+encodeURIComponent(v));return u}
+$('#copyBtn').onclick=async()=>{const t=$('#sumBox').textContent,m=$('#hmsg');try{await navigator.clipboard.writeText(t);m.textContent='Copied! Paste it wherever your teacher asks.'}catch(e){const rg=document.createRange();rg.selectNodeContents($('#sumBox'));const s=getSelection();s.removeAllRanges();s.addRange(rg);m.textContent='Your results are selected. Press Ctrl+C (or Cmd+C) to copy them.'}};
+$('#mhand').onclick=e=>{e.preventDefault();$('#modal').classList.remove('show');$('#handin').scrollIntoView({behavior:'smooth'})};
+spIntro();[1,2,3,4].forEach(build);hud();
+}
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

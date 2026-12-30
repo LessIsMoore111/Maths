@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurrence Relation Builder</title>
+<style>:root{
+  --bg:#f7f6f2; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --grid:#e6e4de; --soft:#f1efe9;
+  --blue:#2f5fb3; --blue-soft:#dbe7fb; --orange:#d9480f; --orange-soft:#fde2cf;
+  --ok:#2b8a3e; --ok-soft:#d8f3dc; --bad:#c2255c; --bad-soft:#fbdbe6; --screen:#eef3e6; --screen-ink:#1f2b12;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#161618; --card:#1f1f22; --ink:#f2f2f4; --muted:#a0a0a8; --grid:#2e2e33; --soft:#28282c;
+    --blue:#7fa6ee; --blue-soft:#24375a; --orange:#ff8a4c; --orange-soft:#5a3520;
+    --ok:#5fcf78; --ok-soft:#1d3a24; --bad:#ff6b9a; --bad-soft:#4a1d2c; --screen:#1d2416; --screen-ink:#d7e8c4; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 12px 56px}
+h1{font-size:1.45rem;margin:0 0 2px}
+h2{font-size:1.08rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.row + .row{margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}
+input,select,button{font:inherit;color:var(--ink)}
+input[type=text],input[type=number],select{padding:7px 10px;border-radius:10px;border:1px solid var(--grid);background:var(--soft);min-width:0}
+input.num{width:110px}
+input.small{width:72px}
+input[type=range]{width:100%}
+button{padding:8px 14px;border-radius:10px;border:1px solid var(--grid);background:var(--card);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{border:none;background:transparent;padding:7px 12px;border-radius:9px;font-size:.92rem}
+.seg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.rel{font:600 1.35rem/1.5 "Cambria Math","Times New Roman",Georgia,serif;background:var(--soft);border-radius:12px;padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.rel sub,.m sub{font-size:.68em}
+.m{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:1.08em;white-space:nowrap}
+.words{font-size:1rem}
+.hl-a{background:var(--blue-soft);border-radius:5px;padding:0 4px}
+.hl-d{background:var(--orange-soft);border-radius:5px;padding:0 4px}
+.working{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:1.05rem;line-height:1.8}
+.working div{white-space:nowrap;overflow-x:auto}
+table.seqt{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
+.tablewrap{overflow-x:auto}
+table.seqt th,table.seqt td{border:1px solid var(--grid);padding:5px 9px;text-align:center;white-space:nowrap}
+table.seqt th{background:var(--soft);font-weight:600;text-align:left}
+table.seqt td.hit{background:var(--orange-soft);font-weight:700}
+.cas{background:var(--screen);color:var(--screen-ink);border-radius:10px;padding:8px 10px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;max-height:280px;overflow:auto}
+.cas div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed rgba(127,127,127,.25)}
+.cas div.hit{font-weight:800;background:rgba(217,72,15,.15)}
+.cas span:last-child{text-align:right}
+.note{font-size:.9rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
+.tag.grow{background:var(--ok)} .tag.decay{background:var(--bad)} .tag.flat{background:var(--muted)}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.98rem}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}
+.fb.bad{background:var(--bad-soft);color:var(--bad)}
+.fb.info{background:var(--soft)}
+.fb:empty{display:none}
+svg.graph{width:100%;height:auto;display:block}
+details summary{cursor:pointer;font-weight:600;margin:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){ .grid2{grid-template-columns:1fr} .rel{font-size:1.15rem} }
+.diffs{margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-variant-numeric:tabular-nums}
+.diffs .t{padding:4px 8px;border-radius:8px;background:var(--soft);font-weight:600}
+.diffs .op{font-size:.8rem;padding:0 4px}
+.diffs .op.same{color:var(--ok)} .diffs .op.diff{color:var(--bad)}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;font-size:.88rem}
+.nav a{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--blue);text-decoration:none}
+.nav span{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.nav span.on{background:var(--ink);color:var(--card);font-weight:600}
+.working div.fb{white-space:normal}
+.step b.lab{display:inline-block;min-width:4.2em}
+
+.ans{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:600 1.2rem "Cambria Math","Times New Roman",Georgia,serif;background:var(--soft);padding:10px 12px;border-radius:12px}
+.ans input{width:100px;font:inherit;font-size:1.05rem;padding:4px 8px;background:var(--card)}
+.ans select{font:inherit;font-size:1rem;padding:4px 6px;background:var(--card)}
+.qtext{font-size:1.05rem;margin:6px 0 10px}
+.score{font-size:.9rem;color:var(--muted)}
+.step{margin:6px 0}
+
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><span class="on">1 · Recurrence relations</span><a href="../arithmetic-sequences/">2 · Arithmetic</a><a href="../geometric-sequences/">3 · Geometric</a></div>
+  <h1>Writing a recurrence relation</h1>
+  <p class="sub">A recurrence relation has two parts: a <span class="hl-a">starting value</span> and a <span class="hl-d">rule</span> that makes the next term from the current one.</p>
+
+  <!-- ===== BUILD ===== -->
+  <div class="card">
+    <h2>1. Build one</h2>
+    <div class="row">
+      <label class="f">Letter<select id="bL"><option>t</option><option>V</option><option>A</option><option>P</option></select></label>
+      <label class="f">Starting value<input id="bA" class="num" type="text" inputmode="decimal" value="2"></label>
+      <label class="f">Rule<select id="bOp"><option value="add">add</option><option value="sub">subtract</option><option value="mul">multiply by</option></select></label>
+      <label class="f">Amount<input id="bK" class="num" type="text" inputmode="decimal" value="6"></label>
+      <label class="f">Terms<input id="bN" class="small" type="number" min="3" max="25" value="6"></label>
+    </div>
+    <div class="rel" id="bRel"></div>
+    <div class="words" id="bWords"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div>
+        <div class="note">Applying the rule (each line is one <b>iteration</b>)</div>
+        <div class="working" id="bWork"></div>
+      </div>
+      <div>
+        <div class="note">On the CAS: type the start, press enter, then type the rule using <b>ans</b> and keep pressing enter</div>
+        <div id="bCas"></div>
+      </div>
+    </div>
+    <div class="tablewrap" style="margin-top:10px" id="bTable"></div>
+  </div>
+
+  <!-- ===== BACKWARDS ===== -->
+  <div class="card">
+    <h2>2. Work backwards from a sequence</h2>
+    <div class="row">
+      <label class="f" style="flex:1">Type the first few terms<input id="sIn" type="text" value="11, 15, 19, 23" style="width:100%"></label>
+      <label class="f">Letter<select id="sL"><option>t</option><option>V</option></select></label>
+    </div>
+    <div id="sOut" style="margin-top:10px"></div>
+  </div>
+
+  <!-- ===== PRACTICE ===== -->
+  <div class="card">
+    <h2>3. Practice: write the recurrence relation</h2>
+    <div class="row">
+      <label class="f">Question type<select id="qType">
+        <option value="mixed">Mixed</option>
+        <option value="words">From words</option>
+        <option value="seq">From a sequence</option>
+        <option value="lin">Simple interest &amp; depreciation (linear)</option>
+        <option value="geo">Compound interest &amp; reducing balance</option>
+      </select></label>
+      <span class="score" id="qScore"></span>
+    </div>
+    <div class="qtext" id="qText"></div>
+    <div class="ans" id="qAns">
+      <span id="qL0"></span> = <input id="qA" type="text" inputmode="decimal" autocomplete="off">,&nbsp;
+      <span id="qL1"></span> =
+      <select id="qForm"></select>
+      <input id="qK" type="text" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="qCheck">Check</button>
+      <button id="qShow">Show me</button>
+      <button id="qNext">Next question</button>
+    </div>
+    <div class="fb" id="qFb"></div>
+    <div class="fb info" id="qSol" style="display:none"></div>
+  </div>
+</main>
+<script>// ---------- shared helpers ----------
+const $ = id => document.getElementById(id);
+const MINUS = "−";
+function parseNum(s){
+  s = String(s ?? "").trim().replace(/[$,\s]/g, "").replace(/−/g, "-").replace(/%$/, "");
+  if (s === "") return NaN;
+  const f = s.match(/^(-?\d*\.?\d+)\/(-?\d*\.?\d+)$/);
+  if (f) return Number(f[2]) === 0 ? NaN : Number(f[1]) / Number(f[2]);
+  return Number(s);
+}
+// general number: up to dp decimals, trailing zeros trimmed, thousands commas, real minus sign
+function fmt(v, dp = 4){
+  if (!isFinite(v)) return "–";
+  if (Math.abs(v) >= 1e12 || (Math.abs(v) > 0 && Math.abs(v) < 1e-4)) return v.toPrecision(5).replace("-", MINUS);
+  const r = Number(v.toFixed(dp));
+  const s = Math.abs(r).toLocaleString("en-AU", { maximumFractionDigits: dp });
+  return (r < 0 ? MINUS : "") + s;
+}
+function money(v){
+  if (!isFinite(v)) return "–";
+  const s = Math.abs(v).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v < -0.0049 ? MINUS : "") + "$" + s;
+}
+const S = (L, i) => `${L}<sub>${i}</sub>`;
+// a value in brackets if negative, for substitution working
+const br = s => s.startsWith(MINUS) ? `(${s})` : s;
+
+// relation HTML. type: "add" | "mul". k is signed D for add, R for mul
+function relationHTML(L, a, type, k, f = fmt){
+  const start = `${S(L,0)} = <span class="hl-a">${f(a)}</span>`;
+  let rule;
+  if (type === "add") rule = `${S(L,"n")} ${k < 0 ? MINUS : "+"} <span class="hl-d">${f(Math.abs(k))}</span>`;
+  else rule = `<span class="hl-d">${fmt(k, 6)}</span>${S(L,"n")}`;
+  return `${start}, &nbsp;${S(L,"n+1")} = ${rule}`;
+}
+
+// ---------- simple SVG scatter graph ----------
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function drawGraph(svg, series, opts = {}){
+  const W = 640, H = 380, L = 92, R = 16, T = 22, B = 56;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+  const all = series.flatMap(s => s.pts);
+  const nMax = Math.max(1, ...all.map(p => p[0]));
+  let lo = Math.min(...all.map(p => p[1])), hi = Math.max(...all.map(p => p[1]));
+  if (lo >= 0 && lo <= 0.5 * hi) lo = 0;
+  if (hi <= 0 && hi >= 0.5 * lo) hi = 0;
+  if (opts.target != null && isFinite(opts.target)){ lo = Math.min(lo, opts.target); hi = Math.max(hi, opts.target); }
+  if (hi === lo){ hi += 1; lo -= 1; }
+  const yStep = niceStep((hi - lo) / 6); lo = Math.floor(lo / yStep) * yStep; hi = Math.ceil(hi / yStep) * yStep;
+  const xS = n => L + n / nMax * (W - L - R), yS = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  for (let v = lo; v <= hi + yStep / 2; v += yStep){
+    el("line", { x1: L, x2: W - R, y1: yS(v), y2: yS(v), stroke: "var(--grid)" });
+    el("text", { x: L - 6, y: yS(v) + 4, "text-anchor": "end", "font-size": 17, fill: "var(--muted)" }, opts.money ? "$" + fmt(v, 2) : fmt(v));
+  }
+  if (lo < 0 && hi > 0) el("line", { x1: L, x2: W - R, y1: yS(0), y2: yS(0), stroke: "var(--ink)", "stroke-width": 1.2 });
+  const xStep = Math.max(1, niceStep(nMax / 10));
+  for (let n = 0; n <= nMax; n += xStep) el("text", { x: xS(n), y: H - B + 22, "text-anchor": "middle", "font-size": 17, fill: "var(--muted)" }, n);
+  el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--ink)" });
+  el("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: "var(--ink)" });
+  el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", "font-size": 17, fill: "var(--ink)" }, opts.xLabel || "n");
+  el("text", { x: L + 8, y: T - 4, "font-size": 17, fill: "var(--ink)", "font-style": "italic" }, opts.yLabel || "tₙ");
+  if (opts.target != null && isFinite(opts.target)){
+    el("line", { x1: L, x2: W - R, y1: yS(opts.target), y2: yS(opts.target), stroke: "var(--orange)", "stroke-dasharray": "6 5", "stroke-width": 1.5 });
+  }
+  const r = all.length > 60 ? 3 : all.length > 30 ? 4 : 5.5;
+  series.forEach(s => {
+    if (s.line){
+      el("polyline", { points: s.pts.map(p => `${xS(p[0])},${yS(p[1])}`).join(" "), fill: "none", stroke: s.color, "stroke-width": 1.2, "stroke-dasharray": "3 4", opacity: .6 });
+    }
+    s.pts.forEach(p => el("circle", { cx: xS(p[0]), cy: yS(p[1]), r, fill: s.color }));
+  });
+  if (series.length > 1){
+    let x = L + 14;
+    series.forEach(s => { el("circle", { cx: x, cy: T + 8, r: 6, fill: s.color }); el("text", { x: x + 10, y: T + 14, "font-size": 16, fill: "var(--ink)" }, s.name); x += 24 + s.name.length * 8.6; });
+  }
+}
+
+// ---------- CAS "ans" screen ----------
+function casHTML(rows, hitIndex = -1){
+  return `<div class="cas">${rows.map((r, i) => `<div class="${i === hitIndex ? "hit" : ""}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")}</div>`;
+}
+
+// ---------- differences / ratios strip ----------
+function diffStrip(vals, mode){
+  const tol = 1e-9;
+  const ops = [];
+  for (let i = 1; i < vals.length; i++) ops.push(mode === "diff" ? vals[i] - vals[i-1] : (vals[i-1] === 0 ? NaN : vals[i] / vals[i-1]));
+  const same = ops.length > 0 && ops.every(o => isFinite(o) && Math.abs(o - ops[0]) < tol * Math.max(1, Math.abs(ops[0])));
+  let html = `<div class="diffs">`;
+  vals.forEach((v, i) => {
+    if (i > 0){ const o = ops[i-1]; const lab = mode === "diff" ? (o < 0 ? MINUS + fmt(-o) : "+" + fmt(o)) : "×" + fmt(o, 6); html += `<span class="op ${same ? "same" : "diff"}">${lab}</span>`; }
+    html += `<span class="t">${fmt(v)}</span>`;
+  });
+  return { html: html + `</div>`, same, value: ops[0], ops };
+}
+function parseList(s){ return String(s).split(/[,;\s]+/).filter(x => x && x !== "..." && x !== "…").map(parseNum).filter(v => isFinite(v)); }
+
+function segmented(container, onChange){
+  container.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    container.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    onChange(b.dataset.v);
+  }));
+}
+
+function money2(v){ if (!isFinite(v)) return "–"; if (Math.abs(v - Math.round(v)) < 0.005) return fmt(Math.round(v), 0); return (v < -0.0049 ? MINUS : "") + Math.abs(v).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+</script>
+<script>
+(() => {
+"use strict";
+// ================= BUILD =================
+function build(){
+  const L = $("bL").value, a = parseNum($("bA").value), op = $("bOp").value, kRaw = parseNum($("bK").value);
+  const N = Math.max(3, Math.min(25, parseInt($("bN").value) || 6));
+  if (!isFinite(a) || !isFinite(kRaw)){ $("bRel").innerHTML = "Enter numbers for the starting value and amount."; return; }
+  const type = op === "mul" ? "mul" : "add", k = op === "sub" ? -kRaw : kRaw;
+  $("bRel").innerHTML = relationHTML(L, a, type, k);
+  const verb = op === "add" ? `add <span class="hl-d">${fmt(kRaw)}</span> to the current term` : op === "sub" ? `subtract <span class="hl-d">${fmt(kRaw)}</span> from the current term` : `multiply the current term by <span class="hl-d">${fmt(kRaw, 6)}</span>`;
+  let kind = "";
+  if (type === "add") kind = k > 0 ? `<span class="tag grow">arithmetic · linear growth</span>` : k < 0 ? `<span class="tag decay">arithmetic · linear decay</span>` : `<span class="tag flat">constant</span>`;
+  else kind = k > 1 ? `<span class="tag grow">geometric · growth</span>` : (k > 0 && k < 1) ? `<span class="tag decay">geometric · decay</span>` : `<span class="tag flat">geometric</span>`;
+  $("bWords").innerHTML = `<b>In words:</b> Start with <span class="hl-a">${fmt(a)}</span>. To find the next term, ${verb}, and keep repeating. &nbsp;${kind}`;
+  const vals = [a]; for (let i = 1; i < N; i++) vals.push(type === "add" ? vals[i-1] + k : vals[i-1] * k);
+  let w = `<div>${S(L,0)} = ${fmt(a)}</div>`;
+  for (let i = 1; i < Math.min(N, 6); i++){
+    const prev = fmt(vals[i-1]);
+    w += type === "add"
+      ? `<div>${S(L,i)} = ${S(L,i-1)} ${k < 0 ? MINUS : "+"} ${fmt(Math.abs(k))} = ${prev} ${k < 0 ? MINUS : "+"} ${fmt(Math.abs(k))} = <b>${fmt(vals[i])}</b></div>`
+      : `<div>${S(L,i)} = ${fmt(k,6)}${S(L,i-1)} = ${fmt(k,6)} × ${br(prev)} = <b>${fmt(vals[i])}</b></div>`;
+  }
+  if (N > 6) w += `<div class="note">…and so on</div>`;
+  $("bWork").innerHTML = w;
+  const rows = [[fmt(a), fmt(a)]];
+  for (let i = 1; i < N; i++) rows.push([type === "add" ? `${fmt(vals[i-1])} ${k < 0 ? MINUS : "+"} ${fmt(Math.abs(k))}` : `${fmt(vals[i-1])} · ${fmt(k,6)}`, fmt(vals[i])]);
+  $("bCas").innerHTML = casHTML(rows);
+  $("bTable").innerHTML = `<table class="seqt"><tr><th>Term number, n</th>${vals.map((_, i) => `<td>${i}</td>`).join("")}</tr><tr><th>Term, ${S(L,"n")}</th>${vals.map(v => `<td>${fmt(v)}</td>`).join("")}</tr></table>`;
+}
+["bL","bA","bOp","bK","bN"].forEach(id => $(id).addEventListener("input", build));
+
+// ================= BACKWARDS =================
+function backwards(){
+  const vals = parseList($("sIn").value), L = $("sL").value, out = $("sOut");
+  if (vals.length < 3){ out.innerHTML = `<div class="note">Type at least 3 terms, separated by commas.</div>`; return; }
+  const d = diffStrip(vals, "diff"), r = diffStrip(vals, "ratio");
+  let h = `<div class="step"><b class="lab">Step 1</b> The starting value is the first term: ${S(L,0)} = <span class="hl-a">${fmt(vals[0])}</span></div>`;
+  h += `<div class="step"><b class="lab">Step 2</b> Check the differences (next − current):</div>${d.html}`;
+  if (d.same){
+    h += `<div class="step">✅ Every difference is <b>${fmt(d.value)}</b>, so it's <b>arithmetic</b> with common difference D = <span class="hl-d">${fmt(d.value)}</span>.</div>`;
+    h += `<div class="step"><b class="lab">Step 3</b> Write the relation:</div><div class="rel">${relationHTML(L, vals[0], "add", d.value)}</div>`;
+  } else {
+    h += `<div class="step">✗ The differences aren't all the same, so it's not arithmetic.</div>`;
+    h += `<div class="step"><b class="lab">Step 3</b> Check the ratios (next ÷ current):</div>${r.html}`;
+    if (r.same){
+      h += `<div class="step">✅ Every ratio is <b>${fmt(r.value, 6)}</b>, so it's <b>geometric</b> with common ratio R = <span class="hl-d">${fmt(r.value, 6)}</span>.</div>`;
+      h += `<div class="step"><b class="lab">Step 4</b> Write the relation:</div><div class="rel">${relationHTML(L, vals[0], "mul", r.value)}</div>`;
+    } else h += `<div class="step">✗ The ratios aren't the same either, so this sequence is <b>neither arithmetic nor geometric</b>. Its rule can't be written as just "${S(L,"n")} + D" or "R${S(L,"n")}".</div>`;
+  }
+  out.innerHTML = h;
+}
+$("sIn").addEventListener("input", backwards); $("sL").addEventListener("change", backwards);
+
+// ================= PRACTICE =================
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+const close = (x, y) => Math.abs(x - y) < 1e-9 * Math.max(1, Math.abs(y));
+const $$ = v => money(v).replace(".00", "");
+const CONTEXT_START = (L, what) => `Let ${S(L,"n")} be ${what}.`;
+
+const GEN = {
+  words(){
+    const L = pick(["t","V","P"]), a = ri(2, 60), op = pick(["add","sub","mul"]);
+    const k = op === "mul" ? pick([2,3,4,5,0.5]) : ri(2, 12);
+    const rule = op === "add" ? `add ${k} to the current term` : op === "sub" ? `subtract ${k} from the current term` : `multiply the current term by ${fmt(k)}`;
+    return { kind: "words", L, a, type: op === "mul" ? "mul" : "add", k: op === "sub" ? -k : k,
+      text: `The starting value is <b>${a}</b>, and the rule is ‘<b>${rule}</b> and repeat the process’. Write the recurrence relation using ${S(L,"n")}.`,
+      sol: `Starting value ${S(L,0)} = ${a}. The rule says to ${rule}, so ${S(L,"n+1")} = ${op === "mul" ? fmt(k) + S(L,"n") : S(L,"n") + (op === "add" ? " + " : ` ${MINUS} `) + k}.` };
+  },
+  seq(){
+    const L = pick(["t","V"]);
+    if (Math.random() < .55){
+      const a = ri(-10, 60), D = pick([-9,-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8,9,10,12,15]);
+      const v = [0,1,2,3].map(i => a + i * D);
+      return { kind: "seqA", L, a, type: "add", k: D, terms: v,
+        text: `Write a recurrence relation for the sequence <b>${v.map(fmt).join(", ")}, …</b> using ${S(L,"n")}.`,
+        sol: `The first term is the starting value: ${S(L,0)} = ${fmt(a)}.<br>Differences: ${fmt(v[1])} ${MINUS} ${br(fmt(v[0]))} = ${fmt(D)}, and every difference is the same, so D = ${fmt(D)}.<br>Relation: ${relationHTML(L, a, "add", D)}` };
+    }
+    const [a, R] = pick([[2,3],[5,2],[3,4],[1,5],[4,3],[1000,0.5],[64,0.5],[10000,0.1],[500,0.2],[3,2],[7,2],[160,0.5]]);
+    const v = [0,1,2,3].map(i => a * Math.pow(R, i));
+    return { kind: "seqG", L, a, type: "mul", k: R, terms: v,
+      text: `Write a recurrence relation for the sequence <b>${v.map(x => fmt(x)).join(", ")}, …</b> using ${S(L,"n")}.`,
+      sol: `The first term is the starting value: ${S(L,0)} = ${fmt(a)}.<br>Differences aren't constant, so check ratios: ${fmt(v[1])} ÷ ${fmt(v[0])} = ${fmt(R,6)}, and every ratio is the same, so R = ${fmt(R,6)}.<br>Relation: ${relationHTML(L, a, "mul", R)}` };
+  },
+  lin(){
+    const L = "V", t = pick(["simple","flat","unit"]);
+    if (t === "simple"){
+      const P = pick([1000,2000,3000,3500,4000,5000,8000,10000,12000,20000]), r = pick([2.5,3,4,4.2,4.5,5,5.2,6,6.5,7.5,8]);
+      const D = r / 100 * P;
+      return { kind: "simple", L, a: P, type: "add", k: D, r,
+        text: `An investment of <b>${$$(P)}</b> earns <b>simple interest</b> at <b>${r}% per annum</b>. ${CONTEXT_START(L, "the value of the investment after n years")} Write a recurrence relation.`,
+        sol: `${S(L,0)} = ${fmt(P)} (the principal).<br>Interest each year: D = ${r}/100 × ${fmt(P)} = ${fmt(D, 2)}.<br>Simple interest adds the same amount each year, so ${relationHTML(L, P, "add", D)}` };
+    }
+    if (t === "flat"){
+      const P = pick([3700,18500,24000,32000,45000,60000,90000]), r = pick([5,7,8,10,12,12.5,15,20]);
+      const D = r / 100 * P;
+      const item = pick(["car","tractor","laptop","boat","ute"]);
+      return { kind: "flat", L, a: P, type: "add", k: -D, r,
+        text: `A ${item} bought for <b>${$$(P)}</b> depreciates at a <b>flat rate of ${r}%</b> per year. ${CONTEXT_START(L, `the value of the ${item} after n years`)} Write a recurrence relation.`,
+        sol: `${S(L,0)} = ${fmt(P)} (purchase price).<br>Depreciation each year: D = ${r}/100 × ${fmt(P)} = ${fmt(D, 2)}.<br>Flat rate subtracts the same amount each year, so ${relationHTML(L, P, "add", -D)}` };
+    }
+    const [item, unit, P, c] = pick([["car","1000 kilometres",32000,150],["printer","100 000 sheets",9200,15],["sewing machine","1000 pairs of jeans",18000,200],["scissor-lift","1000 uses",26500,70],["ute","10 000 km",22000,200]]);
+    return { kind: "unit", L, a: P, type: "add", k: -c,
+      text: `A ${item} bought for <b>${$$(P)}</b> depreciates by <b>${$$(c)} per ${unit}</b> (unit cost depreciation). Let ${S(L,"n")} be its value after n lots of ${unit}. Write a recurrence relation.`,
+      sol: `${S(L,0)} = ${fmt(P)}.<br>Each unit of use takes off ${fmt(c)}, so ${relationHTML(L, P, "add", -c)}` };
+  },
+  geo(){
+    const L = "V";
+    if (Math.random() < .6){
+      const P = pick([1000,3000,5000,6000,8000,10000,25000,80000]); let r = pick([3,4,4.2,4.8,5,6,7.5,8]);
+      const [per, k, pname] = pick([["yearly",1,"years"],["yearly",1,"years"],["quarterly",4,"quarters"],["monthly",12,"months"]]);
+      if (k === 12) r = pick([3,4.2,4.8,6,7.2,9]);
+      const rp = r / k, R = 1 + rp / 100;
+      return { kind: "compound", L, a: P, type: "mul", k: R, r, per: k,
+        text: `<b>${$$(P)}</b> is invested at <b>${r}% per annum</b>, compounding <b>${per}</b>. ${CONTEXT_START(L, `the value of the investment after n ${pname}`)} Write a recurrence relation.`,
+        sol: `${S(L,0)} = ${fmt(P)}.<br>${k > 1 ? `Interest per ${pname.slice(0,-1)}: ${r} ÷ ${k} = ${fmt(rp,6)}%.<br>` : ""}R = 1 + ${fmt(rp,6)}/100 = ${fmt(R,6)}.<br>${relationHTML(L, P, "mul", R)}` };
+    }
+    const P = pick([1200,9200,18500,22500,37500,53800,90000]), r = pick([3.5,8,10,12,15,20,25]);
+    const R = 1 - r / 100, item = pick(["car","ute","tractor","boat","motorbike"]);
+    return { kind: "reducing", L, a: P, type: "mul", k: R, r,
+      text: `A ${item} bought for <b>${$$(P)}</b> depreciates by <b>${r}% of its value each year</b> (reducing-balance depreciation). ${CONTEXT_START(L, `the value after n years`)} Write a recurrence relation.`,
+      sol: `${S(L,0)} = ${fmt(P)}.<br>Losing ${r}% each year leaves ${fmt(100 - r)}% of the value, so R = 1 ${MINUS} ${r}/100 = ${fmt(R,6)}.<br>${relationHTML(L, P, "mul", R)}` };
+  },
+};
+
+let Q, tries = 0, score = { first: 0, done: 0 };
+function newQ(){
+  const t = $("qType").value;
+  Q = GEN[t === "mixed" ? pick(["words","seq","seq","lin","geo"]) : t]();
+  tries = 0;
+  $("qText").innerHTML = Q.text;
+  $("qL0").innerHTML = S(Q.L, 0); $("qL1").innerHTML = S(Q.L, "n+1");
+  const Ln = `${Q.L}ₙ`;
+  $("qForm").innerHTML = `<option value="">choose…</option><option value="add">${Ln} +</option><option value="sub">${Ln} ${MINUS}</option><option value="mul">× ${Ln}  (number first)</option>`;
+  $("qA").value = ""; $("qK").value = ""; $("qForm").value = "";
+  $("qFb").textContent = ""; $("qFb").className = "fb"; $("qSol").style.display = "none";
+  updateScore();
+}
+function updateScore(){ $("qScore").textContent = score.done ? `${score.first} of ${score.done} right first go` : ""; }
+
+function diagnose(a, form, amt){
+  const L = Q.L;
+  // starting value
+  if (!close(a, Q.a)){
+    if (Q.terms && close(a, Q.terms[1])) return `That's ${S(L,1)}, the term after one application of the rule. The starting value ${S(L,0)} is the very first term.`;
+    if (["simple","flat","unit","compound","reducing"].includes(Q.kind)) return `Check ${S(L,0)}: it's the value at the very start, before any interest or depreciation.`;
+    return `Check the starting value ${S(L,0)}: it's the first term, before the rule has been used.`;
+  }
+  const type = form === "mul" ? "mul" : "add", k = form === "sub" ? -amt : amt;
+  if (type !== Q.type){
+    if (Q.type === "add") return ({ simple: "Simple interest adds the <b>same dollar amount</b> every year, so the rule adds a number.", flat: "Flat rate depreciation takes off the <b>same dollar amount</b> every year, so the rule subtracts a number.", unit: "Unit cost depreciation takes off the same amount for each unit of use, so the rule subtracts a number." })[Q.kind]
+      || "The terms change by the same <b>amount</b> each time (check the differences), so the rule adds or subtracts.";
+    return ({ compound: "Compound interest grows by the same <b>percentage</b> each period, so the rule multiplies: R × Vₙ.", reducing: "Reducing-balance depreciation loses the same <b>percentage</b> each year, so the rule multiplies: R × Vₙ." })[Q.kind]
+      || "The differences aren't the same. Check the ratios: the rule multiplies by the common ratio R.";
+  }
+  if (close(k, Q.k) || (Q.type === "mul" && Math.abs(k - Q.k) <= 0.00005 + 1e-12)) return null;
+  if (Q.type === "add"){
+    if (close(k, -Q.k)) return Q.k < 0 ? "Check the sign: the value is going <b>down</b>, so the rule subtracts." : "Check the sign: the value is going <b>up</b>, so the rule adds.";
+    if (Q.r && close(Math.abs(k), Q.r)) return `${Q.r} is the percentage. The amount each year is ${Q.r}% of ${S(L,0)}: D = ${Q.r}/100 × ${fmt(Q.a)}.`;
+    if (Q.terms) return `Find the common difference: subtract any term from the one after it (${fmt(Q.terms[1])} ${MINUS} ${br(fmt(Q.terms[0]))}).`;
+    return "Check the amount added or subtracted each time.";
+  }
+  // multiply
+  if (Q.kind === "compound"){
+    if (Q.per > 1 && close(k, 1 + Q.r / 100)) return `The interest compounds ${Q.per === 4 ? "quarterly" : "monthly"}, so divide the annual rate by ${Q.per} first, then R = 1 + (rate per period)/100.`;
+    if (close(k, Q.r / Q.per / 100)) return "Multiplying by that gives only the interest. You keep the current value too, so R = 1 + r/100.";
+    if (close(k, Q.r / Q.per) || close(k, Q.r)) return "Turn the percentage into a multiplier: R = 1 + r/100.";
+    if (close(k, 1 + Q.r / Q.per)) return "Remember to divide the percentage by 100: R = 1 + r/100.";
+  }
+  if (Q.kind === "reducing"){
+    if (close(k, 1 + Q.r / 100)) return "The value is going <b>down</b>, so R must be less than 1: R = 1 − r/100.";
+    if (close(k, Q.r / 100)) return `Multiplying by ${fmt(k)} gives the amount <b>lost</b>. You want the amount <b>kept</b>: R = 1 − r/100.`;
+    if (close(k, Q.r) || close(k, 100 - Q.r)) return "Turn the percentage into a multiplier: R = 1 − r/100.";
+  }
+  if (Q.terms){
+    if (close(k, 1 / Q.k)) return "You've divided the wrong way round. R = next term ÷ current term.";
+    return `Find the common ratio: divide a term by the one before it (${fmt(Q.terms[1])} ÷ ${fmt(Q.terms[0])}).`;
+  }
+  return "Check the number you're multiplying by.";
+}
+
+$("qCheck").onclick = () => {
+  const a = parseNum($("qA").value), form = $("qForm").value, amt = parseNum($("qK").value);
+  const fb = $("qFb");
+  if (!isFinite(a) || !form || !isFinite(amt)){ fb.className = "fb bad"; fb.innerHTML = "Fill in the starting value, choose the form of the rule, and enter the number."; return; }
+  const msg = diagnose(a, form, amt);
+  tries++;
+  if (!msg){
+    if (tries === 1) score.first++;
+    score.done++; updateScore();
+    fb.className = "fb ok"; fb.innerHTML = `✅ Correct! ${relationHTML(Q.L, Q.a, Q.type, Q.k)}`;
+    $("qSol").innerHTML = Q.sol; $("qSol").style.display = "block";
+  } else {
+    if (tries === 1) { score.done++; updateScore(); }
+    fb.className = "fb bad"; fb.innerHTML = "Not quite. " + msg;
+  }
+};
+$("qShow").onclick = () => { $("qSol").innerHTML = "<b>Solution</b><br>" + Q.sol; $("qSol").style.display = "block"; if (tries === 0){ tries = 1; score.done++; updateScore(); } };
+$("qNext").onclick = newQ;
+$("qType").onchange = newQ;
+["qA","qK"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("qCheck").click(); }));
+
+build(); backwards(); newQ();
+})();
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

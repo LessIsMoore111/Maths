@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Univariate Data Workbench</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --grid:#e6e4de; --soft:#f1efe9;
+    --blue:#4a7bd0; --blue2:#2f5fb3; --mean:#d9480f; --median:#2b8a3e; --out:#d6336c; --fence:#9a6b00;
+    --ok:#2b8a3e; --bad:#d6336c; --lowhalf:#dbe7fb; --uphalf:#fde2cf;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#161618; --card:#1f1f22; --ink:#f2f2f4; --muted:#a0a0a8; --grid:#2e2e33; --soft:#28282c;
+      --blue:#6b98e6; --blue2:#93b5f0; --mean:#ff8a4c; --median:#5fcf78; --out:#ff6b9a; --fence:#e0b040;
+      --ok:#5fcf78; --bad:#ff6b9a; --lowhalf:#24375a; --uphalf:#5a3520; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:16px 12px 48px}
+  h1{font-size:1.4rem;margin:0 0 10px}
+  h2{font-size:1rem;margin:0 0 8px}
+  .card{background:var(--card);border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{font-size:.88rem;padding:9px 6px !important}
+  .tab{flex:1;padding:10px;border-radius:12px;border:1px solid var(--grid);background:var(--card);font-weight:600}
+  .tab.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  button,select,input[type=number]{font:inherit;padding:7px 12px;border-radius:10px;border:1px solid var(--grid);background:var(--card);color:var(--ink)}
+  button{cursor:pointer} button:hover{border-color:var(--muted)}
+  button.primary{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:600}
+  button:disabled{opacity:.4;cursor:default}
+  textarea{width:100%;min-height:62px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:10px;border:1px solid var(--grid);background:var(--soft);color:var(--ink);resize:vertical}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+  .muted{color:var(--muted);font-size:.88rem}
+  .err{color:var(--bad);font-size:.9rem}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+  .stat{background:var(--soft);border-radius:10px;padding:6px 8px}
+  .stat .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .stat .v{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat.hl .v{color:var(--out)}
+  svg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  .glabel{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px}
+  .glabel b{font-size:.92rem}
+  .sl{font:15px/1.7 ui-monospace,Menlo,Consolas,monospace;border-collapse:collapse}
+  .sl td{padding:0 6px;vertical-align:top}
+  .sl td.stem{border-right:2px solid var(--ink);text-align:right;font-weight:700}
+  .sl span{display:inline-block;min-width:1.05em;text-align:center;border-radius:4px}
+  .sl span.q{background:var(--lowhalf);outline:2px solid var(--blue2)}
+  .sl span.m{background:var(--median);color:#fff}
+  .sl span.o{color:var(--out);font-weight:700}
+  .delta{font-variant-numeric:tabular-nums}
+  .delta td{padding:2px 10px 2px 0}
+  .up{color:var(--mean)} .dn{color:var(--blue2)}
+  .steps{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+  .pill{font-size:.78rem;padding:4px 9px;border-radius:999px;background:var(--soft);color:var(--muted)}
+  .pill.cur{background:var(--ink);color:var(--card)}
+  .pill.ok{background:var(--ok);color:#fff}
+  .pill.bad{background:var(--bad);color:#fff}
+  .prompt{font-size:1.05rem;font-weight:600;margin:6px 0}
+  .fb{min-height:1.5em;margin:6px 0;font-weight:500}
+  .fb.ok{color:var(--ok)} .fb.bad{color:var(--bad)}
+  .data-chips{display:flex;flex-wrap:wrap;gap:4px;font-variant-numeric:tabular-nums}
+  .chip{padding:3px 7px;border-radius:7px;background:var(--soft);font-size:.92rem}
+  .chip.lo{background:var(--lowhalf)} .chip.hi{background:var(--uphalf)}
+  .chip.md{background:var(--median);color:#fff;font-weight:700}
+  .chip.ol{outline:2px solid var(--out)}
+  .working p{margin:6px 0}
+  .hidden{display:none !important}
+  label.tog{display:inline-flex;gap:5px;align-items:center;font-size:.9rem;cursor:pointer}
+  /* ---- back-to-back stem plot ---- */
+  .bb{border-collapse:collapse;margin:6px auto;font:18px/1 ui-monospace,Menlo,Consolas,monospace}
+  .bb td{padding:11px 0;vertical-align:middle}
+  .bb td.stem{border-left:2px solid var(--ink);border-right:2px solid var(--ink);padding:11px 10px;font-weight:700;text-align:center;min-width:2.4em}
+  .bb .leaves{display:flex;align-items:center;min-height:34px}
+  .bb .leaves.left{flex-direction:row-reverse}
+  .bb .lf{position:relative;display:inline-flex;align-items:center;justify-content:center;width:26px;height:32px;border-radius:7px;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .bb .lf:hover{background:var(--soft)}
+  .bb .gp{position:relative;display:inline-block;width:14px;height:32px;cursor:pointer}
+  .bb .gp::before{content:"";position:absolute;left:6px;top:8px;width:2px;height:16px;border-radius:2px;background:var(--grid)}
+  .bb .gp:hover::before{background:var(--muted)}
+  .bb .gp.end::before{background:transparent;border-left:2px dotted var(--grid);width:0}
+  .bb .dim{opacity:.35;pointer-events:none}
+  .bb .off{pointer-events:none}
+  .bb .lf.mk,.bb .gp.mk::before{background:var(--blue2);color:#fff}
+  .bb .gp.mk::before{width:4px;left:5px;top:2px;height:28px}
+  .bb .lf.mk.med,.bb .gp.mk.med::before{background:var(--median)}
+  .bb .lf.wrong{background:var(--bad);color:#fff}
+  .bb .gp.wrong::before{background:var(--bad);width:4px;left:5px;top:2px;height:28px}
+  .bb .lab{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font:700 10px/1 system-ui,sans-serif;color:var(--ink);white-space:nowrap;pointer-events:none}
+  .bb .num{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);font:9px/1 system-ui,sans-serif;color:var(--muted);pointer-events:none}
+  .bbhead{display:flex;justify-content:space-between;font-weight:700;margin:4px 0 0}
+  .bbhead span{flex:1;text-align:center}
+  .bbwrap{overflow-x:auto;padding-top:14px}
+  .sumt{border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+  .sumt td,.sumt th{border:1px solid var(--grid);padding:5px 10px;text-align:center}
+  .sumt th{background:var(--soft)}
+  #bbIqrRow input{width:90px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Univariate Data Workbench</h1>
+
+  <div class="card">
+    <h2>Data</h2>
+    <textarea id="dataIn" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="primary" id="apply">Use this data</button>
+      <select id="preset">
+        <option value="">Example data…</option>
+        <option value="homework">Homework minutes (positive skew + outlier)</option>
+        <option value="test">Test scores (negative skew)</option>
+        <option value="heights">Heights, cm (symmetric)</option>
+        <option value="pocket">Pocket money $ (two outliers)</option>
+        <option value="battery">Phone battery % (n = 15)</option>
+      </select>
+    </div>
+    <div class="row">
+      <span class="muted">Random:</span>
+      <select id="rShape">
+        <option value="sym">Symmetric</option>
+        <option value="pos">Positive skew</option>
+        <option value="neg">Negative skew</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="rOut" checked> outlier(s)</label>
+      <label class="tog">n <input type="number" id="rN" value="19" min="5" max="60" style="width:70px"></label>
+      <button id="random">Generate</button>
+    </div>
+    <div id="dataErr" class="err"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="work">Workbench</button>
+    <button class="tab" data-tab="build">Build the box plot</button>
+    <button class="tab" data-tab="stem">Back-to-back stem plot</button>
+  </div>
+
+  <!-- ================= WORKBENCH ================= -->
+  <section id="tab-work">
+    <div class="card">
+      <h2>Summary statistics</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="muted">All graphs share one scale. <b>Drag any dot</b> on the dot plot to change that value and watch everything update. Try dragging a value past a fence.</div>
+
+      <div class="glabel"><b>Dot plot</b><span class="muted">drag a dot</span></div>
+      <svg id="dotSvg"></svg>
+
+      <div class="glabel"><b>Box plot</b>
+        <span><label class="tog"><input type="checkbox" id="showFences" checked> fences</label>
+        <label class="tog"><input type="checkbox" id="showFive"> labels</label></span></div>
+      <svg id="boxSvg"></svg>
+
+      <div class="glabel"><b>Histogram</b>
+        <span class="muted">bin width <button id="binDn" style="padding:2px 9px">−</button> <b id="binW"></b> <button id="binUp" style="padding:2px 9px">+</button></span></div>
+      <svg id="histSvg"></svg>
+      <svg id="axisSvg"></svg>
+    </div>
+
+    <div class="card">
+      <h2>Stem-and-leaf</h2>
+      <div id="stemleaf"></div>
+      <div class="row muted">
+        <span><span class="sl"><span class="m">&nbsp;</span></span> median</span>
+        <span><span class="sl"><span class="q">&nbsp;</span></span> Q1 / Q3</span>
+        <span style="color:var(--out);font-weight:700">outlier</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Which statistics moved?</h2>
+      <div class="muted" style="margin-bottom:6px">Changes since the data was loaded. Drag a dot far out and compare the mean with the median, and the range with the IQR.</div>
+      <table class="delta" id="delta"></table>
+      <div class="row"><button id="resetDrag">Undo my drags</button></div>
+    </div>
+  </section>
+
+  <!-- ================= BUILDER ================= -->
+  <section id="tab-build" class="hidden">
+    <div class="card">
+      <h2>The data <span class="muted" id="bN"></span></h2>
+      <div class="data-chips" id="bData"></div>
+      <div class="row">
+        <label class="tog"><input type="checkbox" id="bSorted"> show in order</label>
+        <button id="bNew">New practice data</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <label class="tog"><input type="radio" name="bMode" value="each" checked> Check each step</label>
+        <label class="tog"><input type="radio" name="bMode" value="end"> Check at the end</label>
+      </div>
+      <div class="steps" id="bSteps"></div>
+      <div class="prompt" id="bPrompt"></div>
+      <div class="muted" id="bHow">Tap the scale to place it. Drag or use ◀ ▶ to adjust, then Confirm.</div>
+      <svg id="bSvg"></svg>
+      <div class="row" id="bCtrls">
+        <button id="bLeft">◀</button>
+        <b id="bVal" style="min-width:4em;text-align:center;font-variant-numeric:tabular-nums">–</b>
+        <button id="bRight">▶</button>
+        <button class="primary" id="bConfirm" disabled>Confirm</button>
+        <button id="bReveal" class="hidden">Show me</button>
+      </div>
+      <div class="row hidden" id="bOutCtrls">
+        <button class="primary" id="bOutDone">Done</button>
+        <button id="bNoOut">There are no outliers</button>
+        <span class="muted">Tap the scale to add an outlier, tap it again to remove it.</span>
+      </div>
+      <div class="fb" id="bFb"></div>
+      <div class="row"><button id="bRestart">Start again</button><button id="bWorkBtn">Show working</button></div>
+    </div>
+
+    <div class="card working hidden" id="bWorking"></div>
+  </section>
+  <!-- ================= BACK-TO-BACK STEM PLOT ================= -->
+  <section id="tab-stem" class="hidden">
+    <div class="card">
+      <h2 id="bbTitle">Back-to-back stem-and-leaf plot</h2>
+      <div class="muted" id="bbSub"></div>
+      <div class="row">
+        <button id="bbNew">New data</button>
+        <label class="tog"><input type="checkbox" id="bbNums"> number the leaves</label>
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted">Use your own data</summary>
+        <div class="row"><input id="bbNameL" type="text" value="Group A" style="width:120px;padding:6px;border-radius:8px;border:1px solid var(--grid)"> <textarea id="bbDataL" placeholder="whole numbers, e.g. 23, 35, 41 …" style="min-height:44px"></textarea></div>
+        <div class="row"><input id="bbNameR" type="text" value="Group B" style="width:120px;padding:6px;border-radius:8px;border:1px solid var(--grid)"> <textarea id="bbDataR" placeholder="whole numbers, e.g. 18, 27, 30 …" style="min-height:44px"></textarea></div>
+        <div class="row"><input id="bbVar" type="text" value="Score" placeholder="what was measured" style="width:200px;padding:6px;border-radius:8px;border:1px solid var(--grid)"><button class="primary" id="bbLoad">Use this data</button><span class="err" id="bbErr"></span></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="steps" id="bbSteps"></div>
+      <div class="prompt" id="bbPrompt"></div>
+      <div class="muted" id="bbHow">Tap a leaf. If the value falls halfway between two leaves, tap the gap between them.</div>
+      <div class="bbwrap">
+        <div class="bbhead"><span id="bbHL"></span><span style="flex:0 0 3em"></span><span id="bbHR"></span></div>
+        <table class="bb" id="bbPlot"></table>
+      </div>
+      <div class="muted" id="bbKey" style="text-align:center"></div>
+      <div class="row hidden" id="bbIqrRow">
+        <b>IQR =</b> <input id="bbIqr" type="text" inputmode="decimal" style="padding:7px 10px;border-radius:10px;border:1px solid var(--grid);background:var(--soft);color:var(--ink);font:inherit">
+        <button class="primary" id="bbIqrCheck">Check</button>
+      </div>
+      <div class="row hidden" id="bbCmpRow"></div>
+      <div class="fb" id="bbFb"></div>
+      <div class="row">
+        <button id="bbReveal" class="hidden">Show me</button>
+        <button id="bbRestart">Start again</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="bbSummary"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+const fmt = v => { if (!isFinite(v)) return "–"; const r = Math.round(v * 100) / 100; return String(r); };
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+
+// ---------------- presets ----------------
+const PRESETS = {
+  homework: [5,10,10,12,15,15,18,20,20,22,25,25,30,30,35,40,45,60,95],
+  test: [42,55,61,64,68,70,72,74,75,76,78,79,80,81,82,83,85,86,88,90],
+  heights: [148,152,155,157,158,160,161,162,163,164,165,165,166,167,168,170,171,173,175,178,182],
+  pocket: [5,8,10,10,12,15,15,15,18,20,20,20,25,25,30,60,75],
+  battery: [12,25,31,38,42,47,50,55,58,63,67,71,78,84,96],
+};
+
+// ---------------- state ----------------
+let data = [];        // working values (may be dragged)
+let original = [];    // values as loaded
+let res = 1;          // data resolution (1, 0.1, ...)
+let binW = null;
+let domain = [0, 1];
+
+// ---------------- stats ----------------
+function median(a){ const n = a.length; if (!n) return NaN; const m = Math.floor(n/2); return n % 2 ? a[m] : (a[m-1] + a[m]) / 2; }
+function analyse(vals, inclusive=false){
+  const s = vals.slice().sort((a,b)=>a-b), n = s.length;
+  const mean = s.reduce((p,c)=>p+c,0) / n;
+  const sd = n > 1 ? Math.sqrt(s.reduce((p,c)=>p+(c-mean)**2,0)/(n-1)) : 0;
+  const med = median(s);
+  const half = Math.floor(n/2);
+  const lower = inclusive && n % 2 ? s.slice(0, half+1) : s.slice(0, half);
+  const upper = inclusive && n % 2 ? s.slice(half) : s.slice(Math.ceil(n/2));
+  const q1 = median(lower), q3 = median(upper), iqr = q3 - q1;
+  const lf = q1 - 1.5*iqr, uf = q3 + 1.5*iqr;
+  const outliers = s.filter(v => v < lf || v > uf);
+  const inside = s.filter(v => v >= lf && v <= uf);
+  const counts = {}; s.forEach(v => counts[v] = (counts[v]||0)+1);
+  const maxC = Math.max(...Object.values(counts));
+  const modes = maxC > 1 ? Object.keys(counts).filter(k => counts[k] === maxC).map(Number) : [];
+  return { s, n, mean, sd, med, q1, q3, iqr, lf, uf, outliers, min: s[0], max: s[n-1], range: s[n-1]-s[0],
+           lw: inside[0], uw: inside[inside.length-1], modes, lower, upper };
+}
+function decimals(v){ const t = String(v); const i = t.indexOf("."); return i < 0 ? 0 : t.length - i - 1; }
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function computeDomain(vals){
+  const mn = Math.min(...vals), mx = Math.max(...vals), r = (mx - mn) || 1;
+  const step = niceStep(r / 8);
+  let lo = Math.floor((mn - r*0.12) / step) * step, hi = Math.ceil((mx + r*0.12) / step) * step;
+  if (mn >= 0 && lo < 0) lo = 0;
+  return [lo, hi, step];
+}
+
+// ---------------- data input ----------------
+function parse(text){
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  const vals = [], bad = [];
+  parts.forEach(p => { const v = Number(p); if (isFinite(v)) vals.push(v); else bad.push(p); });
+  return { vals, bad };
+}
+function load(vals, fromText){
+  if (vals.length < 5){ $("dataErr").textContent = "Enter at least 5 numbers."; return; }
+  $("dataErr").textContent = "";
+  original = vals.slice(); data = vals.slice();
+  res = Math.pow(10, -Math.min(3, Math.max(...vals.map(decimals))));
+  const [lo, hi, step] = computeDomain(vals); domain = [lo, hi]; tickStep = step;
+  binW = null;
+  if (!fromText) $("dataIn").value = vals.join(", ");
+  renderWork(); resetBuilder();
+}
+$("apply").onclick = () => { const { vals, bad } = parse($("dataIn").value); load(vals, true); if (bad.length) $("dataErr").textContent = `Ignored: ${bad.slice(0,5).join(" ")}`; };
+$("preset").onchange = e => { if (PRESETS[e.target.value]) load(PRESETS[e.target.value]); e.target.value = ""; };
+
+function randn(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function randomData(shape, n, outl){
+  const vals = [];
+  for (let i=0;i<n;i++){
+    let x;
+    if (shape === "sym") x = 50 + 9*randn();
+    else { const g = -Math.log(Math.random()*Math.random()*Math.random()) * 7; x = shape === "pos" ? 25 + g : 75 - g; }
+    vals.push(Math.round(Math.max(1, Math.min(99, x))));
+  }
+  if (outl){
+    vals.sort((a,b)=>a-b);
+    const k = Math.random() < .35 ? 2 : 1;
+    for (let j=0;j<k;j++){
+      const st = analyse(vals);
+      const goHigh = shape === "pos" ? true : shape === "neg" ? false : Math.random() < .5;
+      if (goHigh) vals[vals.length-1-j] = Math.min(140, Math.round(st.uf + 3 + Math.random()*12));
+      else vals[j] = Math.max(0, Math.round(st.lf - 3 - Math.random()*12));
+    }
+  }
+  return vals.sort(() => Math.random() - .5);
+}
+$("random").onclick = () => load(randomData($("rShape").value, Math.max(5, Math.min(60, +$("rN").value || 19)), $("rOut").checked));
+
+// ---------------- shared x scale ----------------
+const W = 700, L = 34, R = 26, PW = W - L - R;
+let tickStep = 10;
+const xS = v => L + (v - domain[0]) / (domain[1] - domain[0]) * PW;
+const xInv = px => domain[0] + (px - L) / PW * (domain[1] - domain[0]);
+function svgPt(svg, e){ const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function drawAxis(svg, y, labels=true){
+  el("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"var(--ink)","stroke-width":1.5},svg);
+  const minor = tickStep / (tickStep / niceStep(tickStep/4) >= 4 ? 4 : 2);
+  for (let v = domain[0]; v <= domain[1] + 1e-9; v += minor){
+    const major = Math.abs(v/tickStep - Math.round(v/tickStep)) < 1e-6;
+    el("line",{x1:xS(v),x2:xS(v),y1:y,y2:y+(major?8:4),stroke:"var(--ink)","stroke-width":1},svg);
+    if (major && labels) el("text",{x:xS(v),y:y+22,"text-anchor":"middle","font-size":15,fill:"var(--muted)"},svg,fmt(v));
+  }
+}
+
+// ---------------- WORKBENCH ----------------
+function renderWork(){
+  const st = analyse(data);
+  // stats
+  const box = (k, v, hl) => `<div class="stat${hl?' hl':''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $("stats").innerHTML = [
+    box("n", st.n), box("Mean", fmt(st.mean)), box("Median", fmt(st.med)),
+    box("Mode", st.modes.length ? (st.modes.length > 3 ? "several" : st.modes.map(fmt).join(", ")) : "none"),
+    box("Std dev (s)", fmt(st.sd)), box("Min", fmt(st.min)), box("Q1", fmt(st.q1)), box("Q3", fmt(st.q3)),
+    box("Max", fmt(st.max)), box("Range", fmt(st.range)), box("IQR", fmt(st.iqr)),
+    box("Lower fence", fmt(st.lf)), box("Upper fence", fmt(st.uf)),
+    box("Outliers", st.outliers.length ? st.outliers.map(fmt).join(", ") : "none", st.outliers.length > 0),
+  ].join("");
+  drawDots(st); drawBox(st); drawHist(st); drawStemLeaf(st); drawDelta(st);
+  const ax = $("axisSvg"); ax.innerHTML = ""; ax.setAttribute("viewBox", `0 0 ${W} 30`); drawAxis(ax, 4);
+}
+
+// dot plot with draggable dots
+let drag = null;
+function drawDots(st){
+  const svg = $("dotSvg"); svg.innerHTML = "";
+  const counts = {}; data.forEach(v => counts[v] = (counts[v]||0)+1);
+  const maxC = Math.max(...Object.values(counts));
+  const unitPx = PW / ((domain[1]-domain[0]) / res);
+  let r = Math.max(6.5, Math.min(10, unitPx/2.1, 130/(maxC*2.1)));
+  const H = Math.max(60, maxC * r * 2.1 + 26);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const base = H - 8;
+  el("line",{x1:L,x2:W-R,y1:base+1,y2:base+1,stroke:"var(--grid)","stroke-width":1},svg);
+  // fences
+  if ($("showFences").checked) [st.lf, st.uf].forEach(f => { if (f > domain[0] && f < domain[1]) el("line",{x1:xS(f),x2:xS(f),y1:4,y2:base,stroke:"var(--fence)","stroke-dasharray":"4 4","stroke-width":1.5},svg); });
+  const seen = {};
+  data.forEach((v, i) => {
+    const k = seen[v] = (seen[v]||0) + 1;
+    const out = v < st.lf || v > st.uf;
+    const c = el("circle",{cx:xS(v),cy:base - r - (k-1)*r*2.05,r:r-0.5,fill:out?"var(--out)":"var(--blue)",stroke:drag&&drag.i===i?"var(--ink)":"none","stroke-width":2,"data-i":i,style:"cursor:grab"},svg);
+  });
+  // bigger invisible hit areas for touch
+  svg.querySelectorAll("circle").forEach(c => { const h = el("circle",{cx:c.getAttribute("cx"),cy:c.getAttribute("cy"),r:Math.max(14,r+6),fill:"transparent","data-i":c.getAttribute("data-i"),style:"cursor:grab"},svg); });
+}
+function snap(v, step){ return Math.round(v / step) * step; }
+const dotSvg = $("dotSvg");
+dotSvg.addEventListener("pointerdown", e => {
+  const t = e.target.closest("circle"); if (!t) return;
+  drag = { i: +t.getAttribute("data-i") }; dotSvg.setPointerCapture(e.pointerId);
+});
+dotSvg.addEventListener("pointermove", e => {
+  if (!drag) return;
+  let v = snap(xInv(svgPt(dotSvg, e).x), res);
+  v = Math.max(domain[0], Math.min(domain[1], +v.toFixed(6)));
+  if (v !== data[drag.i]){ data[drag.i] = v; renderWork(); }
+});
+const endDrag = () => {
+  if (!drag) return; drag = null;
+  // re-fit scale if a value went near an edge, so it can be dragged further next time
+  const [lo, hi, step] = computeDomain(data.concat(original));
+  if (lo < domain[0] || hi > domain[1]) { domain = [Math.min(lo,domain[0]), Math.max(hi,domain[1])]; tickStep = niceStep((domain[1]-domain[0])/8); }
+  renderWork(); resetBuilder();
+};
+dotSvg.addEventListener("pointerup", endDrag); dotSvg.addEventListener("pointercancel", endDrag);
+
+function drawBoxPlot(svg, st, y, h, opts={}){
+  const g = el("g",{},svg);
+  const col = "var(--ink)";
+  el("line",{x1:xS(st.lw),x2:xS(st.q1),y1:y,y2:y,stroke:col,"stroke-width":2},g);
+  el("line",{x1:xS(st.q3),x2:xS(st.uw),y1:y,y2:y,stroke:col,"stroke-width":2},g);
+  [st.lw, st.uw].forEach(v => el("line",{x1:xS(v),x2:xS(v),y1:y-h*.3,y2:y+h*.3,stroke:col,"stroke-width":2},g));
+  el("rect",{x:xS(st.q1),y:y-h/2,width:Math.max(1,xS(st.q3)-xS(st.q1)),height:h,fill:"var(--lowhalf)",stroke:col,"stroke-width":2,opacity:opts.ghost?.5:1},g);
+  el("line",{x1:xS(st.med),x2:xS(st.med),y1:y-h/2,y2:y+h/2,stroke:"var(--median)","stroke-width":3},g);
+  st.outliers.forEach(v => el("circle",{cx:xS(v),cy:y,r:5,fill:"var(--out)"},g));
+  return g;
+}
+function drawBox(st){
+  const svg = $("boxSvg"); svg.innerHTML = "";
+  const five = $("showFive").checked, H = five ? 104 : 70, y = five ? 52 : 36;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if ($("showFences").checked){
+    [["lower fence", st.lf], ["upper fence", st.uf]].forEach(([n, f]) => {
+      if (f > domain[0] && f < domain[1]){
+        el("line",{x1:xS(f),x2:xS(f),y1:6,y2:H-6,stroke:"var(--fence)","stroke-dasharray":"4 4","stroke-width":1.5},svg);
+        el("text",{x:xS(f),y:H-(five?2:2),"text-anchor":"middle","font-size":14,fill:"var(--fence)"},svg,`${n} ${fmt(f)}`);
+      }
+    });
+  }
+  drawBoxPlot(svg, st, y, 30);
+  if (five){
+    const lab = [[st.lw,"min*"],[st.q1,"Q1"],[st.med,"Med"],[st.q3,"Q3"],[st.uw,"max*"]];
+    lab.forEach(([v, n], i) => el("text",{x:xS(v),y:i%2? y-24 : 14,"text-anchor":"middle","font-size":14,"font-weight":600,fill:"var(--ink)"},svg,`${n === "min*" || n === "max*" ? "" : n+" "}${fmt(v)}`));
+  }
+}
+
+// histogram
+const BIN_STEPS = [0.1,0.2,0.25,0.5,1,2,2.5,5,10,20,25,50,100,200,500];
+function drawHist(st){
+  if (binW == null){ const target = st.range / Math.max(5, Math.min(10, Math.round(Math.sqrt(st.n)) + 2)); binW = BIN_STEPS.filter(b => b >= res).reduce((best, b) => Math.abs(b - target) < Math.abs(best - target) ? b : best); }
+  $("binW").textContent = fmt(binW);
+  const start = Math.floor(st.min / binW) * binW, bins = [];
+  for (let b = start; b <= st.max; b += binW) bins.push({ lo: b, c: 0 });
+  st.s.forEach(v => { const i = Math.min(bins.length-1, Math.floor((v - start)/binW + 1e-9)); bins[i].c++; });
+  const maxC = Math.max(...bins.map(b => b.c));
+  const svg = $("histSvg"); svg.innerHTML = "";
+  const H = 150, T = 14, base = H - 4, ph = base - T;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const yStep = maxC <= 6 ? 1 : maxC <= 12 ? 2 : 5;
+  const yMax = Math.ceil(maxC / yStep) * yStep;
+  for (let f = 0; f <= yMax; f += yStep){
+    const y = base - f / yMax * ph;
+    el("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"var(--grid)"},svg);
+    el("text",{x:L-6,y:y+4,"text-anchor":"end","font-size":14,fill:"var(--muted)"},svg,f);
+  }
+  bins.forEach(b => {
+    const h = b.c / yMax * ph;
+    el("rect",{x:xS(b.lo),y:base-h,width:Math.max(0,xS(b.lo+binW)-xS(b.lo)),height:h,fill:"var(--blue)",stroke:"var(--card)","stroke-width":1.5},svg);
+  });
+}
+$("binUp").onclick = () => { const i = BIN_STEPS.indexOf(binW); if (i < BIN_STEPS.length-1) { binW = BIN_STEPS[i+1]; renderWork(); } };
+$("binDn").onclick = () => { const i = BIN_STEPS.indexOf(binW); if (i > 0 && BIN_STEPS[i-1] >= res) { binW = BIN_STEPS[i-1]; renderWork(); } };
+$("showFences").onchange = renderWork; $("showFive").onchange = renderWork;
+
+// stem and leaf
+function drawStemLeaf(st){
+  const dp = Math.max(...st.s.map(decimals));
+  const box = $("stemleaf");
+  if (dp > 1 || st.s.some(v => v < 0) || st.max >= 1000){ box.innerHTML = `<div class="muted">Stem-and-leaf needs whole numbers under 1000, or values with one decimal place.</div>`; return; }
+  const unit = dp === 0 ? 1 : 0.1;
+  const toInt = v => Math.round(v / unit);
+  const ints = st.s.map(toInt);
+  // which sorted positions are median / quartiles
+  const n = st.n, mark = new Array(n).fill("");
+  const pos = (arrStart, len) => len % 2 ? [arrStart + (len-1)/2] : [arrStart + len/2 - 1, arrStart + len/2];
+  pos(0, n).forEach(i => mark[i] = "m");
+  pos(0, st.lower.length).forEach(i => mark[i] = mark[i] || "q");
+  pos(n - st.upper.length, st.upper.length).forEach(i => mark[i] = mark[i] || "q");
+  const rows = {};
+  const sMin = Math.floor(ints[0]/10), sMax = Math.floor(ints[n-1]/10);
+  for (let s = sMin; s <= sMax; s++) rows[s] = [];
+  ints.forEach((v, i) => rows[Math.floor(v/10)].push({ leaf: v % 10, cls: (st.s[i] < st.lf || st.s[i] > st.uf ? "o " : "") + mark[i] }));
+  let html = `<table class="sl">`;
+  for (let s = sMin; s <= sMax; s++) html += `<tr><td class="stem">${s}</td><td>${rows[s].map(l => `<span class="${l.cls}">${l.leaf}</span>`).join("")}</td></tr>`;
+  const ex = ints.find(v => v >= 10) ?? ints[0];
+  const exV = ex * unit;
+  html += `</table><div class="muted" style="margin-top:6px">Key: ${Math.floor(ex/10)} | ${ex%10} = ${fmt(exV)}</div>`;
+  box.innerHTML = html;
+}
+
+// deltas
+function drawDelta(st){
+  const o = analyse(original);
+  const rows = [["Mean", o.mean, st.mean], ["Median", o.med, st.med], ["Std dev", o.sd, st.sd], ["Range", o.range, st.range], ["IQR", o.iqr, st.iqr]];
+  $("delta").innerHTML = rows.map(([k, a, b]) => {
+    const d = b - a, cls = Math.abs(d) < 1e-9 ? "" : d > 0 ? "up" : "dn";
+    return `<tr><td><b>${k}</b></td><td>${fmt(a)} → ${fmt(b)}</td><td class="${cls}">${Math.abs(d) < 1e-9 ? "no change" : (d > 0 ? "+" : "") + fmt(d)}</td></tr>`;
+  }).join("");
+}
+$("resetDrag").onclick = () => { data = original.slice(); const [lo,hi,s] = computeDomain(data); domain=[lo,hi]; tickStep=s; renderWork(); resetBuilder(); };
+
+// ---------------- tabs ----------------
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  $("tab-work").classList.toggle("hidden", t.dataset.tab !== "work");
+  $("tab-build").classList.toggle("hidden", t.dataset.tab !== "build");
+  $("tab-stem").classList.toggle("hidden", t.dataset.tab !== "stem");
+  if (t.dataset.tab === "build") renderBuilder();
+});
+
+// ---------------- BUILDER ----------------
+const STEPS = [
+  { key: "lw", name: "Lower whisker", prompt: "Tap the scale where the <b>lower whisker</b> ends." },
+  { key: "q1", name: "Q1", prompt: "Tap where the <b>box starts</b> (Q1)." },
+  { key: "med", name: "Median", prompt: "Tap where the <b>median</b> line goes." },
+  { key: "q3", name: "Q3", prompt: "Tap where the <b>box ends</b> (Q3)." },
+  { key: "uw", name: "Upper whisker", prompt: "Tap where the <b>upper whisker</b> ends." },
+  { key: "out", name: "Outliers", prompt: "Mark any <b>outliers</b>, then press Done." },
+];
+let B;
+function resetBuilder(){
+  B = { step: 0, marks: {}, status: {}, pending: null, tries: 0, outs: [], done: false, revealed: {} };
+  $("bWorking").classList.add("hidden");
+  renderBuilder();
+}
+const bMode = () => document.querySelector("input[name=bMode]:checked").value;
+document.querySelectorAll("input[name=bMode]").forEach(r => r.onchange = resetBuilder);
+$("bRestart").onclick = resetBuilder;
+$("bSorted").onchange = renderBuilder;
+$("bNew").onclick = () => load(randomData(["sym","pos","neg"][Math.floor(Math.random()*3)], 11 + Math.floor(Math.random()*12), Math.random() < .7));
+const bStep = () => res / 2;  // quartiles can land halfway between data values
+
+function feedbackFor(key, v, st){
+  const alt = analyse(data, true);
+  const right = { lw: st.lw, q1: st.q1, med: st.med, q3: st.q3, uw: st.uw }[key];
+  if (near(v, right)) return null;
+  if (key === "lw"){
+    if (near(v, st.min) && st.min < st.lf) return "That's the minimum, but it's an outlier. The whisker stops at the smallest value that isn't an outlier.";
+    if (near(v, st.lf)) return "That's the lower fence. Whiskers must end at an actual data value.";
+    return "The lower whisker ends at the smallest value that isn't an outlier.";
+  }
+  if (key === "uw"){
+    if (near(v, st.max) && st.max > st.uf) return "That's the maximum, but it's an outlier. The whisker stops at the largest value that isn't an outlier.";
+    if (near(v, st.uf)) return "That's the upper fence. Whiskers must end at an actual data value.";
+    return "The upper whisker ends at the largest value that isn't an outlier.";
+  }
+  if (key === "med"){
+    if (near(v, st.mean)) return "That's close to the mean. The median is the middle value of the ordered data.";
+    return `The median is the middle of the ordered data: position (n + 1) ÷ 2 = ${fmt((st.n+1)/2)}.`;
+  }
+  const altV = key === "q1" ? alt.q1 : alt.q3;
+  if (st.n % 2 && near(v, altV)) return "It looks like you included the median in that half. Leave the median out when n is odd.";
+  if ((key === "q1" && near(v, st.med)) || (key === "q3" && near(v, st.med))) return "That's the median. Q1 and Q3 are the medians of the lower and upper halves.";
+  return `${key === "q1" ? "Q1 is the median of the lower" : "Q3 is the median of the upper"} half (${st.lower.length} values).`;
+}
+
+function renderBuilder(){
+  if (!data.length) return;
+  const st = analyse(data);
+  // data chips
+  $("bN").textContent = `(n = ${st.n})`;
+  const sorted = $("bSorted").checked;
+  const showHalves = B.done || (bMode() === "each" && B.step >= 3);
+  const vals = sorted ? st.s : data;
+  $("bData").innerHTML = vals.map((v, i) => {
+    let c = "chip";
+    if (sorted && showHalves && $("bWorking").classList.contains("hidden") === false){
+      if (st.n % 2 && i === (st.n-1)/2) c += " md"; else c += i < st.n/2 ? " lo" : " hi";
+    }
+    return `<span class="${c}">${fmt(v)}</span>`;
+  }).join("");
+
+  // step pills
+  $("bSteps").innerHTML = STEPS.map((s, i) => {
+    let c = "pill"; const stt = B.status[s.key];
+    if (stt === true) c += " ok"; else if (stt === false) c += " bad"; else if (i === B.step && !B.done) c += " cur";
+    return `<span class="${c}">${i+1}. ${s.name}</span>`;
+  }).join("");
+  const cur = STEPS[B.step];
+  $("bPrompt").innerHTML = B.done ? "Finished!" : cur.prompt;
+  const outStep = cur.key === "out" && !B.done;
+  $("bCtrls").classList.toggle("hidden", outStep || B.done);
+  $("bOutCtrls").classList.toggle("hidden", !outStep);
+  $("bHow").classList.toggle("hidden", outStep || B.done);
+  $("bVal").textContent = B.pending == null ? "–" : fmt(B.pending);
+  $("bConfirm").disabled = B.pending == null;
+
+  // drawing
+  const svg = $("bSvg"); svg.innerHTML = "";
+  const H = 150, y = 62, axisY = 112;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  el("rect",{x:0,y:0,width:W,height:H,fill:"transparent"},svg);
+  drawAxis(svg, axisY);
+  // faint guide line at the box's centre
+  el("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"var(--grid)","stroke-dasharray":"2 6"},svg);
+
+  if (B.done && bMode() === "end"){
+    // ghost the correct box plot under the student's
+    const g = drawBoxPlot(svg, st, y, 34, { ghost: true }); g.setAttribute("opacity", .35);
+  }
+  const m = B.marks, colOf = k => B.status[k] === true ? "var(--ok)" : B.status[k] === false ? "var(--bad)" : "var(--ink)";
+  const has = k => m[k] != null;
+  // connectors
+  if (has("lw") && has("q1")) el("line",{x1:xS(m.lw),x2:xS(m.q1),y1:y,y2:y,stroke:"var(--ink)","stroke-width":2},svg);
+  if (has("q3") && has("uw")) el("line",{x1:xS(m.q3),x2:xS(m.uw),y1:y,y2:y,stroke:"var(--ink)","stroke-width":2},svg);
+  if (has("q1") && has("q3")){
+    el("rect",{x:Math.min(xS(m.q1),xS(m.q3)),y:y-17,width:Math.abs(xS(m.q3)-xS(m.q1)),height:34,fill:"var(--lowhalf)",opacity:.6},svg);
+    el("line",{x1:xS(m.q1),x2:xS(m.q3),y1:y-17,y2:y-17,stroke:"var(--ink)","stroke-width":2},svg);
+    el("line",{x1:xS(m.q1),x2:xS(m.q3),y1:y+17,y2:y+17,stroke:"var(--ink)","stroke-width":2},svg);
+  }
+  const vline = (k, h, w=2.5, c) => el("line",{x1:xS(m[k]),x2:xS(m[k]),y1:y-h,y2:y+h,stroke:c||colOf(k),"stroke-width":w},svg);
+  if (has("lw")) vline("lw", 10);
+  if (has("uw")) vline("uw", 10);
+  if (has("q1")) vline("q1", 17);
+  if (has("q3")) vline("q3", 17);
+  if (has("med")) vline("med", 17, 3.5, B.status.med === undefined ? "var(--median)" : colOf("med"));
+  B.outs.forEach(v => el("circle",{cx:xS(v),cy:y,r:6,fill:B.status.out === true ? "var(--ok)" : B.status.out === false ? "var(--bad)" : "var(--out)"},svg));
+  // value labels for placed marks
+  Object.keys(m).forEach((k, i) => el("text",{x:xS(m[k]),y:k==="med"? y-24 : (k==="q1"||k==="q3") ? y+32 : y-16,"text-anchor":"middle","font-size":14,fill:"var(--muted)"},svg,fmt(m[k])));
+  // pending marker
+  if (B.pending != null && !B.done){
+    const px = xS(B.pending);
+    el("line",{x1:px,x2:px,y1:16,y2:axisY,stroke:"var(--blue2)","stroke-width":2,"stroke-dasharray":"5 4"},svg);
+    el("circle",{cx:px,cy:axisY,r:9,fill:"var(--blue2)"},svg);
+    el("text",{x:px,y:12,"text-anchor":"middle","font-size":13,"font-weight":700,fill:"var(--blue2)"},svg,fmt(B.pending));
+  }
+}
+
+// placing marks
+const bSvg = $("bSvg"); let bDrag = false;
+function placeAt(e){
+  const v = +snap(xInv(svgPt(bSvg, e).x), bStep()).toFixed(6);
+  return Math.max(domain[0], Math.min(domain[1], v));
+}
+bSvg.addEventListener("pointerdown", e => {
+  if (B.done) return;
+  const key = STEPS[B.step].key, v = placeAt(e);
+  if (key === "out"){
+    // tap near an existing outlier removes it, otherwise add
+    const tol = (domain[1]-domain[0]) * 0.02;
+    const j = B.outs.findIndex(o => Math.abs(o - v) <= tol);
+    if (j >= 0) B.outs.splice(j, 1); else B.outs.push(v);
+    renderBuilder(); return;
+  }
+  bDrag = true; bSvg.setPointerCapture(e.pointerId); B.pending = v; renderBuilder();
+});
+bSvg.addEventListener("pointermove", e => { if (bDrag){ B.pending = placeAt(e); renderBuilder(); } });
+const bEnd = () => bDrag = false;
+bSvg.addEventListener("pointerup", bEnd); bSvg.addEventListener("pointercancel", bEnd);
+$("bLeft").onclick = () => { if (B.pending != null){ B.pending = +(B.pending - bStep()).toFixed(6); renderBuilder(); } };
+$("bRight").onclick = () => { if (B.pending != null){ B.pending = +(B.pending + bStep()).toFixed(6); renderBuilder(); } };
+
+function setFb(msg, ok){ const f = $("bFb"); f.innerHTML = msg || ""; f.className = "fb" + (ok === true ? " ok" : ok === false ? " bad" : ""); }
+
+$("bConfirm").onclick = () => {
+  const st = analyse(data), key = STEPS[B.step].key, v = B.pending;
+  if (v == null) return;
+  if (bMode() === "each"){
+    const msg = feedbackFor(key, v, st);
+    if (msg){
+      B.tries++; setFb(`Not quite. ${msg}`, false);
+      $("bReveal").classList.toggle("hidden", B.tries < 2);
+      return;
+    }
+    B.marks[key] = v; B.status[key] = true; setFb(`Correct: ${STEPS[B.step].name} = ${fmt(v)}`, true);
+  } else {
+    B.marks[key] = v; setFb("");
+  }
+  B.pending = null; B.tries = 0; $("bReveal").classList.add("hidden");
+  B.step++; renderBuilder();
+};
+$("bReveal").onclick = () => {
+  const st = analyse(data), key = STEPS[B.step].key;
+  B.marks[key] = st[key]; B.status[key] = false; B.revealed[key] = true;
+  setFb(`${STEPS[B.step].name} is ${fmt(st[key])}. Have a look at the working below.`, false);
+  B.pending = null; B.tries = 0; $("bReveal").classList.add("hidden"); B.step++; showWorking(); renderBuilder();
+};
+
+function outsCorrect(st){
+  const want = [...new Set(st.outliers)].sort((a,b)=>a-b), got = [...new Set(B.outs.map(v=>+v.toFixed(6)))].sort((a,b)=>a-b);
+  return want.length === got.length && want.every((w, i) => near(w, got[i]));
+}
+function finishOutliers(){
+  const st = analyse(data);
+  if (bMode() === "each"){
+    if (!outsCorrect(st)){
+      B.tries++;
+      const msg = st.outliers.length === 0 ? "There are no outliers here: every value is inside the fences."
+        : B.outs.length === 0 ? `There ${st.outliers.length > 1 ? "are outliers" : "is an outlier"}. Check each value against the fences: Q1 − 1.5 × IQR and Q3 + 1.5 × IQR.`
+        : "Not quite. An outlier is any value below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR.";
+      setFb(msg, false);
+      if (B.tries >= 2){ B.outs = st.outliers.slice(); B.status.out = false; B.done = true; setFb(`${msg} The outliers have been marked for you.`, false); showWorking(); }
+      renderBuilder(); return;
+    }
+    B.status.out = true; B.done = true;
+    const score = Object.values(B.status).filter(x => x === true).length;
+    setFb(score === 6 ? "Perfect box plot! 🎉" : `Box plot finished: ${score} of 6 steps right first go.`, true);
+  } else {
+    ["lw","q1","med","q3","uw"].forEach(k => B.status[k] = near(B.marks[k], st[k]));
+    B.status.out = outsCorrect(st); B.done = true;
+    const score = Object.values(B.status).filter(Boolean).length;
+    const wrong = ["lw","q1","med","q3","uw"].filter(k => !B.status[k]);
+    let msg = `${score} of 6 correct. ` + (score === 6 ? "Perfect box plot! 🎉" : "The faint box plot behind yours is the correct one.");
+    if (wrong.length) msg += "<br>" + wrong.map(k => `• ${STEPS.find(s=>s.key===k).name}: ${feedbackFor(k, B.marks[k], st)} (answer ${fmt(st[k])})`).join("<br>");
+    if (!B.status.out) msg += `<br>• Outliers: ${st.outliers.length ? st.outliers.map(fmt).join(", ") : "none"}.`;
+    setFb(msg, score === 6);
+  }
+  renderBuilder();
+}
+$("bOutDone").onclick = finishOutliers;
+$("bNoOut").onclick = () => { B.outs = []; finishOutliers(); };
+
+function showWorking(){
+  const st = analyse(data), n = st.n;
+  const chips = st.s.map((v, i) => {
+    let c = "chip";
+    if (n % 2 && i === (n-1)/2) c += " md"; else c += i < n/2 ? " lo" : " hi";
+    if (v < st.lf || v > st.uf) c += " ol";
+    return `<span class="${c}">${fmt(v)}</span>`;
+  }).join("");
+  $("bWorking").innerHTML = `<h2>Working</h2>
+    <p class="muted">Ordered data: <span style="background:var(--lowhalf);padding:0 5px;border-radius:4px">lower half</span>
+      ${n % 2 ? `<span style="background:var(--median);color:#fff;padding:0 5px;border-radius:4px">median (left out of both halves)</span>` : ""}
+      <span style="background:var(--uphalf);padding:0 5px;border-radius:4px">upper half</span></p>
+    <div class="data-chips">${chips}</div>
+    <p><b>Median</b>: n = ${n}, position (n + 1) ÷ 2 = ${fmt((n+1)/2)}, so median = <b>${fmt(st.med)}</b></p>
+    <p><b>Q1</b> = median of the ${st.lower.length} lower values = <b>${fmt(st.q1)}</b> &nbsp; <b>Q3</b> = median of the ${st.upper.length} upper values = <b>${fmt(st.q3)}</b></p>
+    <p><b>IQR</b> = ${fmt(st.q3)} − ${fmt(st.q1)} = <b>${fmt(st.iqr)}</b></p>
+    <p><b>Lower fence</b> = Q1 − 1.5 × IQR = ${fmt(st.q1)} − ${fmt(1.5*st.iqr)} = <b>${fmt(st.lf)}</b><br>
+       <b>Upper fence</b> = Q3 + 1.5 × IQR = ${fmt(st.q3)} + ${fmt(1.5*st.iqr)} = <b>${fmt(st.uf)}</b></p>
+    <p><b>Outliers</b>: ${st.outliers.length ? st.outliers.map(fmt).join(", ") : "none"}</p>
+    <p><b>Whiskers</b> end at the smallest and largest values that are not outliers: <b>${fmt(st.lw)}</b> and <b>${fmt(st.uw)}</b></p>`;
+  $("bWorking").classList.remove("hidden");
+  $("bSorted").checked = true;
+}
+$("bWorkBtn").onclick = () => { if ($("bWorking").classList.contains("hidden")) showWorking(); else $("bWorking").classList.add("hidden"); renderBuilder(); };
+
+// ---------------- start ----------------
+load(PRESETS.homework);
+})();
+</script>
+<script>
+// ================= BACK-TO-BACK STEM PLOT: find the quartiles =================
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const fmtN = v => String(Math.round(v * 100) / 100);
+const CONTEXTS = [
+  ["Class A", "Class B", "Test score (%)"],
+  ["Year 11", "Year 12", "Minutes on phone per day"],
+  ["Boys", "Girls", "Resting pulse rate (bpm)"],
+  ["Morning", "Afternoon", "Reaction time (hundredths of a second)"],
+  ["Team Red", "Team Blue", "Points scored per game"],
+  ["2025", "2026", "Daily maximum temperature (°C)"],
+];
+const STEPS = [["med", "Median"], ["q1", "Q1"], ["q3", "Q3"], ["iqr", "IQR"]];
+let G;  // game state
+
+function randInt(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+function randn(){ let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function makeSet(centre, spread, n){
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(Math.max(10, Math.min(98, Math.round(centre + spread * randn()))));
+  return out.sort((a, b) => a - b);
+}
+function positions(n){
+  const h = Math.floor(n / 2);
+  return { med: (n - 1) / 2, q1: (h - 1) / 2, q3: Math.ceil(n / 2) + (h - 1) / 2,
+           q1inc: n % 2 ? (n - 1) / 4 : null, q3inc: n % 2 ? (n - 1) / 2 + (n - 1) / 4 : null };
+}
+const valAt = (s, p) => Number.isInteger(p) ? s[p] : (s[Math.floor(p)] + s[Math.ceil(p)]) / 2;
+
+function start(names, sets, varName){
+  G = { names, sets: sets.map(s => s.slice().sort((a, b) => a - b)), varName, side: 0, step: 0, tries: 0, marks: [{}, {}], answers: [{}, {}], done: false };
+  G.pos = G.sets.map(s => positions(s.length));
+  $("bbSummary").classList.add("hidden");
+  $("bbFb").textContent = ""; $("bbFb").className = "fb";
+  render();
+}
+function newData(){
+  const [a, b, v] = CONTEXTS[Math.floor(Math.random() * CONTEXTS.length)];
+  const c1 = randInt(35, 65), c2 = c1 + (Math.random() < .5 ? -1 : 1) * randInt(4, 14);
+  start([a, b], [makeSet(c1, randInt(8, 14), randInt(11, 19)), makeSet(c2, randInt(6, 16), randInt(11, 19))], v);
+}
+
+// ---------- drawing ----------
+function render(){
+  const [L, R] = G.sets, all = L.concat(R);
+  const sMin = Math.floor(Math.min(...all) / 10), sMax = Math.floor(Math.max(...all) / 10);
+  $("bbHL").textContent = `${G.names[0]} (n = ${L.length})`;
+  $("bbHR").textContent = `${G.names[1]} (n = ${R.length})`;
+  $("bbSub").textContent = G.varName;
+  const ex = R.find(v => v >= 10) ?? R[0];
+  $("bbKey").textContent = `Key: ${Math.floor(ex / 10)} | ${ex % 10} = ${ex}   (and ${ex % 10} | ${Math.floor(ex / 10)} = ${ex} on the left)`;
+
+  let html = "";
+  for (let st = sMin; st <= sMax; st++){
+    html += `<tr><td><div class="leaves left">${sideRow(0, st)}</div></td><td class="stem">${st}</td><td><div class="leaves">${sideRow(1, st)}</div></td></tr>`;
+  }
+  $("bbPlot").innerHTML = html;
+  $("bbPlot").querySelectorAll("[data-p]").forEach(e => e.addEventListener("click", () => pick(+e.dataset.side, +e.dataset.p, e)));
+
+  // steps + prompt
+  const key = STEPS[G.step]?.[0];
+  $("bbSteps").innerHTML = [0, 1].map(sd => STEPS.map(([k, n], i) => {
+    let c = "pill"; const a = G.answers[sd][k];
+    if (a === true) c += " ok"; else if (a === false) c += " bad"; else if (!G.done && sd === G.side && i === G.step) c += " cur";
+    return `<span class="${c}">${G.names[sd]}: ${n}</span>`;
+  }).join("")).join("");
+  const sideWord = G.side === 0 ? "left" : "right";
+  const n = G.sets[G.side].length;
+  if (G.done) $("bbPrompt").innerHTML = "Both sides done!";
+  else if (key === "iqr") $("bbPrompt").innerHTML = `<b>${G.names[G.side]}</b> (${sideWord} side): type the <b>IQR</b>.`;
+  else $("bbPrompt").innerHTML = `<b>${G.names[G.side]}</b> (${sideWord} side, n = ${n}): tap ${key === "med" ? "the <b>median</b>" : key === "q1" ? "<b>Q1</b>" : "<b>Q3</b>"}.`;
+  $("bbHow").classList.toggle("hidden", G.done || key === "iqr");
+  $("bbIqrRow").classList.toggle("hidden", G.done || key !== "iqr");
+  $("bbReveal").classList.toggle("hidden", G.done || G.tries < 2);
+}
+function sideRow(sd, stem){
+  const s = G.sets[sd], items = [];
+  const idx = s.map((v, i) => i).filter(i => Math.floor(s[i] / 10) === stem);
+  const active = !G.done && sd === G.side && STEPS[G.step][0] !== "iqr";
+  const dim = active ? "" : (G.done ? " off" : " dim");
+  const marks = G.marks[sd], showNums = $("bbNums").checked && sd === G.side;
+  const markFor = p => Object.entries(marks).find(([k, v]) => Math.abs(v - p) < 1e-9);
+  idx.forEach((i, j) => {
+    const m = markFor(i);
+    items.push(`<span class="lf${m ? " mk " + m[0] : ""}${dim}" data-side="${sd}" data-p="${i}">${s[i] % 10}${m ? `<span class="lab">${labelOf(m[0])}</span>` : ""}${showNums ? `<span class="num">${i + 1}</span>` : ""}</span>`);
+    if (i < s.length - 1){
+      const g = i + 0.5, mg = markFor(g), end = j === idx.length - 1;
+      items.push(`<span class="gp${end ? " end" : ""}${mg ? " mk " + mg[0] : ""}${dim}" data-side="${sd}" data-p="${g}" title="${end ? "between this row's last leaf and the next leaf" : "halfway between these two leaves"}">${mg ? `<span class="lab">${labelOf(mg[0])}</span>` : ""}</span>`);
+    }
+  });
+  return items.join("");
+}
+const labelOf = k => ({ med: "Med", q1: "Q1", q3: "Q3" })[k];
+
+// ---------- checking ----------
+// where a tap would land if the left side were (wrongly) read left-to-right like the right side
+function naivePos(sd, p){
+  if (sd !== 0) return p;
+  const s = G.sets[0], order = [];
+  const stems = [...new Set(s.map(v => Math.floor(v / 10)))].sort((a, b) => a - b);
+  stems.forEach(st => { const row = s.map((v, i) => i).filter(i => Math.floor(s[i] / 10) === st); order.push(...row.reverse()); });
+  if (Number.isInteger(p)) return order.indexOf(p);
+  const a = order.indexOf(Math.floor(p)), b = order.indexOf(Math.ceil(p));
+  return Math.abs(a - b) === 1 ? (a + b) / 2 : NaN;
+}
+function pick(sd, p, el){
+  if (G.done || sd !== G.side) return;
+  const key = STEPS[G.step][0]; if (key === "iqr") return;
+  const P = G.pos[sd], s = G.sets[sd], n = s.length, target = P[key];
+  if (Math.abs(p - target) < 1e-9){ correct(key, p); return; }
+  G.tries++;
+  const half = Math.floor(n / 2);
+  let msg;
+  if (sd === 0 && Math.abs(naivePos(0, p) - target) < 1e-9)
+    msg = "You've read the left side backwards. On the left, the leaves get <b>bigger moving away from the stem</b>, so count outwards from the stem in each row.";
+  else if (key !== "med" && P.q1inc != null && Math.abs(p - (key === "q1" ? P.q1inc : P.q3inc)) < 1e-9)
+    msg = `It looks like you included the median in the ${key === "q1" ? "lower" : "upper"} half. n = ${n} is odd, so leave the median out: each half has ${half} values.`;
+  else if (key !== "med" && Math.abs(p - P.med) < 1e-9)
+    msg = `That's the median. ${key === "q1" ? "Q1" : "Q3"} is the median of the ${key === "q1" ? "lower" : "upper"} half.`;
+  else if ((key === "q1" && Math.abs(p - P.q3) < 1e-9) || (key === "q3" && Math.abs(p - P.q1) < 1e-9))
+    msg = `That's ${key === "q1" ? "Q3" : "Q1"}. ${key === "q1" ? "Q1 is in the lower half: the smaller values, near the top of the plot." : "Q3 is in the upper half: the larger values, near the bottom of the plot."}`;
+  else if (Math.abs(p - target) === 0.5)
+    msg = key === "med" ? `So close. n = ${n} is ${n % 2 ? "odd, so the median is a single leaf" : "even, so the median is halfway between two leaves"}.` : `So close. Each half has ${half} values, which is ${half % 2 ? "odd, so the quartile is a single leaf" : "even, so the quartile is halfway between two leaves"}.`;
+  else if (key === "med")
+    msg = G.tries >= 2 ? `The median is at position (n + 1) ÷ 2 = (${n} + 1) ÷ 2 = <b>${fmtN((n + 1) / 2)}</b>. Turn on "number the leaves" to help count.` : `Not quite. Count the leaves from the smallest value: there are ${n} of them.`;
+  else
+    msg = G.tries >= 2 ? `The ${key === "q1" ? "lower" : "upper"} half has ${half} values, so ${key === "q1" ? "Q1" : "Q3"} is at position (${half} + 1) ÷ 2 = <b>${fmtN((half + 1) / 2)}</b> within that half.` : `Not quite. ${key === "q1" ? "Q1 is the median of the lower half" : "Q3 is the median of the upper half"} (${half} values${n % 2 ? ", with the median left out" : ""}).`;
+  fb(msg, false); render();
+  const e2 = $("bbPlot").querySelector(`[data-side="${sd}"][data-p="${p}"]`);
+  if (e2){ e2.classList.add("wrong"); setTimeout(() => e2.classList.remove("wrong"), 900); }
+}
+function correct(key, p){
+  const sd = G.side, s = G.sets[sd];
+  G.marks[sd][key] = p;
+  if (G.answers[sd][key] === undefined) G.answers[sd][key] = G.tries === 0;
+  const v = valAt(s, p);
+  fb(`✅ ${labelOf(key) === "Med" ? "Median" : labelOf(key)} = <b>${fmtN(v)}</b>${Number.isInteger(p) ? "" : ` (halfway between ${s[Math.floor(p)]} and ${s[Math.ceil(p)]})`}`, true);
+  G.step++; G.tries = 0; render();
+  if (STEPS[G.step][0] === "iqr") { $("bbIqr").value = ""; setTimeout(() => $("bbIqr").focus(), 50); }
+}
+$("bbReveal").onclick = () => {
+  const key = STEPS[G.step][0], sd = G.side;
+  if (key === "iqr"){ const a = iqrOf(sd); G.answers[sd].iqr = false; fb(`IQR = Q3 − Q1 = ${fmtN(valAt(G.sets[sd], G.pos[sd].q3))} − ${fmtN(valAt(G.sets[sd], G.pos[sd].q1))} = <b>${fmtN(a)}</b>`, false); nextSide(); return; }
+  G.answers[sd][key] = false; G.tries = 1; correct(key, G.pos[sd][key]);
+  fb(`${labelOf(key) === "Med" ? "The median" : labelOf(key)} is marked on the plot. Have another look at where it sits.`, false);
+};
+const iqrOf = sd => valAt(G.sets[sd], G.pos[sd].q3) - valAt(G.sets[sd], G.pos[sd].q1);
+$("bbIqrCheck").onclick = () => {
+  const sd = G.side, raw = $("bbIqr").value.trim(), v = Number(raw), want = iqrOf(sd);
+  const s = G.sets[sd], q1 = valAt(s, G.pos[sd].q1), q3 = valAt(s, G.pos[sd].q3);
+  if (raw === "" || !isFinite(v)){ fb("Type a number.", false); return; }
+  if (Math.abs(v - want) < 1e-9){
+    if (G.answers[sd].iqr === undefined) G.answers[sd].iqr = G.tries === 0;
+    fb(`✅ IQR = Q3 − Q1 = ${fmtN(q3)} − ${fmtN(q1)} = <b>${fmtN(want)}</b>`, true);
+    nextSide(); return;
+  }
+  G.tries++;
+  let msg = "Not quite. IQR = Q3 − Q1.";
+  if (Math.abs(v + want) < 1e-9) msg = "Check the order: IQR = Q3 − Q1, so it's never negative.";
+  else if (Math.abs(v - (s[s.length - 1] - s[0])) < 1e-9) msg = "That's the range (max − min). The IQR uses the quartiles: Q3 − Q1.";
+  else if (Math.abs(v - q3) < 1e-9 || Math.abs(v - q1) < 1e-9) msg = "That's one of the quartiles. Subtract: Q3 − Q1.";
+  fb(msg, false); render();
+};
+$("bbIqr").addEventListener("keydown", e => { if (e.key === "Enter") $("bbIqrCheck").click(); });
+
+function nextSide(){
+  if (G.side === 0){ G.side = 1; G.step = 0; G.tries = 0; render(); return; }
+  G.done = true; render(); summary();
+}
+function summary(){
+  const rows = [0, 1].map(sd => { const s = G.sets[sd], P = G.pos[sd]; return { n: s.length, med: valAt(s, P.med), q1: valAt(s, P.q1), q3: valAt(s, P.q3), iqr: iqrOf(sd) }; });
+  const score = [0, 1].reduce((t, sd) => t + STEPS.filter(([k]) => G.answers[sd][k] === true).length, 0);
+  $("bbSummary").innerHTML = `<h2>Summary</h2>
+    <table class="sumt"><tr><th></th><th>n</th><th>Q1</th><th>Median</th><th>Q3</th><th>IQR</th></tr>
+    ${rows.map((r, sd) => `<tr><th>${G.names[sd]}</th><td>${r.n}</td><td>${fmtN(r.q1)}</td><td>${fmtN(r.med)}</td><td>${fmtN(r.q3)}</td><td><b>${fmtN(r.iqr)}</b></td></tr>`).join("")}</table>
+    <p class="muted">${score} of 8 right first go.</p>
+    <p><b>Which group is more spread out (in the middle 50%)?</b></p>
+    <div class="row" id="bbCmpBtns">${G.names.map((nm, i) => `<button data-i="${i}">${nm}</button>`).join("")}<button data-i="2">Same IQR</button></div>
+    <div class="fb" id="bbCmpFb"></div>`;
+  $("bbSummary").classList.remove("hidden");
+  $("bbSummary").querySelectorAll("#bbCmpBtns button").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, d = rows[0].iqr - rows[1].iqr, ans = Math.abs(d) < 1e-9 ? 2 : d > 0 ? 0 : 1, f = $("bbCmpFb");
+    if (i === ans){ f.className = "fb ok"; f.innerHTML = ans === 2 ? "✅ Both have the same IQR." : `✅ ${G.names[ans]} has the larger IQR (${fmtN(rows[ans].iqr)} vs ${fmtN(rows[1 - ans].iqr)}), so the middle 50% of its values are more spread out. A full answer would say: “The IQR for ${G.names[ans]} (${fmtN(rows[ans].iqr)}) is larger than for ${G.names[1 - ans]} (${fmtN(rows[1 - ans].iqr)}), so ${G.varName.toLowerCase()} is more variable for ${G.names[ans]}.”`; }
+    else { f.className = "fb bad"; f.innerHTML = "Compare the IQRs: the bigger IQR means more spread in the middle 50%."; }
+  });
+}
+function fb(msg, ok){ const f = $("bbFb"); f.innerHTML = msg; f.className = "fb " + (ok ? "ok" : "bad"); }
+
+$("bbNew").onclick = newData;
+$("bbRestart").onclick = () => start(G.names, G.sets, G.varName);
+$("bbNums").onchange = render;
+$("bbLoad").onclick = () => {
+  const parse = t => t.split(/[\s,;]+/).filter(Boolean).map(Number);
+  const a = parse($("bbDataL").value), b = parse($("bbDataR").value);
+  const bad = a.concat(b).some(v => !Number.isInteger(v) || v < 0 || v > 999);
+  if (bad){ $("bbErr").textContent = "Use whole numbers from 0 to 999."; return; }
+  if (a.length < 5 || b.length < 5){ $("bbErr").textContent = "Each group needs at least 5 values."; return; }
+  $("bbErr").textContent = "";
+  start([$("bbNameL").value || "Group A", $("bbNameR").value || "Group B"], [a, b], $("bbVar").value || "Value");
+};
+newData();
+})();
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>

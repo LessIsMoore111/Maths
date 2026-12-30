@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directed numbers</title>
+<meta name="claude:search" content="An interactive Year 8 maths page on directed numbers (positive and negative integers). Students step through adding and subtracting with a hills-and-holes model, uncover the multiplication and division sign rules by continuing number patterns, play a hero-and-villain story game for the sign rules, and practise sorting out when two negatives make a positive. Teal and soil-brown classroom style with tabs for each topic.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1716);--ink:light-dark(#10221f,#e4efed);--mut:light-dark(#4c605c,#9fb3af);--teal:light-dark(#0b7a70,#0d6a61);--hill:light-dark(#17a090,#2bbfae);--soil:light-dark(#b07d4b,#7a5230);--pit:light-dark(#3a2412,#120a04);--neg:light-dark(#c8391f,#ff7a5c);--pos:light-dark(#0b7a70,#3fd0bf);--card:light-dark(#eef6f5,#16221f);--line:light-dark(#cfe0dd,#2a3a37);--hi:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 10px;font-weight:700}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--teal);background:transparent;cursor:pointer;font-weight:500}
+button.go{background:var(--teal);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+input,select{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.card{background:var(--card);border-radius:16px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pane{display:none;padding:28px 0 48px}.pane.on{display:block}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff}
+header .wrap{padding-top:22px}
+header h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0}
+header p{opacity:.9;margin:6px 0 16px;max-width:60ch}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:500;opacity:.85}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Directed numbers</h1>
+    <p>Positive and negative integers: adding, subtracting, multiplying and dividing, and when two negatives really do make a positive.</p>
+    <nav id="tabs">
+      <a href="#hills">Hills and holes</a>
+      <a href="#patterns">× and ÷ patterns</a>
+      <a href="#heroes">Heroes and villains</a>
+      <a href="#two-negatives">Two negatives?</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+.hills{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:start}
+@media(max-width:820px){.hills{grid-template-columns:minmax(0,1fr)}}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
+.key span{display:flex;align-items:center;gap:8px}
+.mini{width:22px;height:22px;display:inline-block}
+.mini.h{background:var(--hill);border-radius:11px 11px 0 0}
+.mini.o{background:var(--pit);border-radius:0 0 11px 11px;outline:4px solid var(--soil)}
+.num{width:76px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:40px;border-width:1px;font-size:15px}
+.eq{font-size:clamp(30px,6vw,46px);font-weight:700;text-align:center;margin-bottom:10px}
+#stage{display:grid;grid-template-rows:70px 70px;justify-content:center;column-gap:5px;padding:0 10px;border-radius:12px;background:linear-gradient(to bottom,light-dark(#dff2ef,#1d2c29) 50%,var(--soil) 50%);position:relative}
+#stage::after{content:"0";position:absolute;left:8px;top:calc(50% - 22px);font-size:13px;color:var(--mut)}
+.u{display:block;height:52px;transition:opacity .3s}
+.u.h{align-self:end;background:var(--hill);border-radius:15px 15px 0 0}
+.u.o{align-self:start;background:var(--pit);border-radius:0 0 15px 15px}
+.u.new{box-shadow:0 0 0 3px var(--hi)}
+.u.ghost{background:transparent;outline:2px dashed var(--ink);outline-offset:-2px;opacity:.45}
+.u.pair{box-shadow:0 0 0 3px var(--hi);animation:pulse .8s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+#say{min-height:3.2em;margin:14px 0 6px;font-size:17px}
+#val{font-weight:500;color:var(--mut)}
+</style>
+<section id="hills" class="pane">
+  <div class="wrap hills">
+    <div>
+      <h2>Hills and holes</h2>
+      <p>A hill is <b class="pos">+1</b>. A hole is <b class="neg">−1</b>. Push a hill into a hole and the ground goes flat: together they make <b>zero</b>.</p>
+      <div class="key"><span><i class="mini h"></i> hill = +1</span><span><i class="mini o"></i> hole = −1</span><span>hill + hole = 0</span></div>
+      <div class="row">
+        <input id="ha" class="num" type="number" min="-9" max="9" value="-3" aria-label="First number">
+        <select id="hop" aria-label="Operation"><option value="+">+</option><option value="-">−</option></select>
+        <input id="hb" class="num" type="number" min="-9" max="9" value="-5" aria-label="Second number">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="hback">Back</button><button id="hstep" class="go">Next step</button><button id="hall">Show answer</button>
+      </div>
+      <p style="margin-top:16px;color:var(--mut)">Try these:</p>
+      <div class="chips" id="presets"></div>
+    </div>
+    <div class="card">
+      <div class="eq" id="eq"></div>
+      <div id="stage"></div>
+      <p id="say"></p>
+      <div id="val"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+@media(max-width:820px){.pat{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:2px solid var(--teal);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--teal);color:#fff}
+.ptab{display:grid;grid-template-columns:minmax(0,1.3fr) 64px 56px 48px minmax(0,1.4fr);gap:6px 10px;align-items:center}
+.ptab .hd{font-size:13px;color:var(--mut)}
+.ptab .q{font-size:clamp(17px,3vw,21px);font-weight:500;white-space:nowrap}
+.ptab input{width:64px;min-height:40px;text-align:center;padding:0 4px}
+.ptab input.ok{border-color:var(--pos)}.ptab input.no{border-color:var(--neg)}
+.ans{font-size:20px;font-weight:700;text-align:center}
+.chg{font-size:14px;color:var(--mut);text-align:center}
+.bar{height:18px;position:relative;border-left:0}
+.bar::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:2px solid var(--line)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px;transition:width .4s,left .4s}
+#psum{margin-top:16px;font-size:17px;min-height:2.5em}
+@media(max-width:520px){.ptab{grid-template-columns:minmax(0,1.4fr) 56px 46px 40px minmax(0,1fr)}.ptab input{width:56px}}
+</style>
+<section id="patterns" class="pane">
+  <div class="wrap pat">
+    <div>
+      <h2>Follow the pattern</h2>
+      <p>Don't learn the rule — find it. Predict each answer, then reveal it. Watch how the answers change as you go down.</p>
+      <div class="row" style="margin-bottom:10px">
+        <div class="seg" id="pop"><button data-v="×" class="on">Multiply</button><button data-v="÷">Divide</button></div>
+        <label class="row" style="gap:6px">by <select id="pn"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      </div>
+      <div class="seg" id="ppat" style="margin-bottom:10px"><button data-v="A" class="on">Pattern 1</button><button data-v="B">Pattern 2: the swap</button></div>
+      <div class="row"><button id="pnext" class="go">Reveal next</button><button id="pall">Reveal all</button><button id="preset">Start again</button></div>
+      <p id="phint" style="margin-top:16px;color:var(--mut)"></p>
+    </div>
+    <div class="card">
+      <div class="ptab" id="ptab"></div>
+      <p id="psum"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.hv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.hv{grid-template-columns:minmax(0,1fr)}}
+.grid4{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr);gap:8px;text-align:center}
+.grid4 div{padding:12px 6px;border-radius:12px;background:var(--card);font-weight:500}
+.grid4 .h0{background:transparent;color:var(--mut);font-size:14px}
+.grid4 .c{font-size:15px;min-height:76px;display:flex;flex-direction:column;justify-content:center;transition:background .3s}
+.grid4 .c b{font-size:26px}
+.grid4 .c.lit{outline:3px solid var(--hi)}
+.story{background:var(--teal);color:#fff;border-radius:18px;padding:22px}
+.story .who{font-size:14px;opacity:.85;margin-bottom:4px}
+.story .tale{font-size:clamp(22px,4vw,30px);line-height:1.2;font-weight:700;margin-bottom:16px}
+.story button{border-color:#fff;color:#fff}
+.story button.go{background:#fff;color:var(--teal)}
+#hfb{margin-top:14px;min-height:3em;font-size:17px}
+</style>
+<section id="heroes" class="pane">
+  <div class="wrap hv">
+    <div>
+      <h2>Heroes and villains</h2>
+      <p>Think of the <b>thing that happens</b> as the first sign and <b>who it happens to</b> as the second. Is it good news (+) or bad news (−) for the story?</p>
+      <div class="grid4" id="grid4">
+        <div class="h0"></div><div class="h0">Good thing<br>happens (+)</div><div class="h0">Bad thing<br>happens (−)</div>
+        <div class="h0">to a hero (+)</div><div class="c" id="c11">?</div><div class="c" id="c-11">?</div>
+        <div class="h0">to a villain (−)</div><div class="c" id="c1-1">?</div><div class="c" id="c-1-1">?</div>
+      </div>
+      <p style="margin-top:14px;color:var(--mut)">The table fills in as you get each kind right. It is the same table as the sign rules for × and ÷.</p>
+      <button id="hreveal">Fill in the whole table</button>
+    </div>
+    <div>
+      <div class="story">
+        <div class="who" id="hwho"></div>
+        <div class="tale" id="htale"></div>
+        <p>Good news or bad news for the story?</p>
+        <div class="row"><button id="hgood" class="go">Good news (+)</button><button id="hbad" class="go">Bad news (−)</button><button id="hnew">New story</button></div>
+      </div>
+      <p id="hfb"></p>
+      <p id="hscore" style="color:var(--mut)"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 26px}
+@media(max-width:700px){.cases{grid-template-columns:minmax(0,1fr)}}
+.case .e{font-size:clamp(26px,5vw,34px);font-weight:700;margin-bottom:4px}
+.tag{display:inline-block;font-size:14px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:8px;color:#fff}
+.tag.n{background:var(--neg)}.tag.p{background:var(--teal)}
+.touch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 26px}
+@media(max-width:700px){.touch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.touch div{background:var(--card);border-radius:12px;padding:12px;text-align:center}
+.touch b{display:block;font-size:24px}
+.quiz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.quiz{grid-template-columns:minmax(0,1fr)}}
+#qq{font-size:clamp(34px,7vw,50px);font-weight:700;margin:6px 0 12px}
+#qfb{min-height:4em;font-size:17px}
+</style>
+<section id="two-negatives" class="pane">
+  <div class="wrap">
+    <h2>Do two negatives make a positive?</h2>
+    <p style="max-width:70ch">Only when one negative <b>acts on</b> the other — multiplying, dividing, or a minus sign taking away a negative. Two negative numbers simply added together just make a bigger negative.</p>
+    <div class="cases" id="cases"></div>
+
+    <h3>Signs that touch</h3>
+    <p style="max-width:70ch">When two signs sit side by side, swap them for one sign. This is what turns −3 + (−5) into −3 − 5.</p>
+    <div class="touch">
+      <div><b>+ (+)</b>same → +</div><div><b>− (−)</b>same → +</div><div><b>+ (−)</b>different → −</div><div><b>− (+)</b>different → −</div>
+    </div>
+
+    <div class="quiz">
+      <div class="card">
+        <h3>Quick check</h3>
+        <div class="seg" id="qmode" style="margin:6px 0 4px;flex-wrap:wrap"><button data-v="mix" class="on">Mixed</button><button data-v="as">+ and −</button><button data-v="md">× and ÷</button></div>
+        <div id="qq"></div>
+        <form id="qf" class="row"><input id="qa" inputmode="numeric" autocomplete="off" aria-label="Your answer" style="width:120px"><button class="go">Check</button><button type="button" id="qskip">Next</button></form>
+      </div>
+      <div>
+        <p id="qfb"></p>
+        <p id="qsc" style="color:var(--mut)"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s), M='−';
+const f=x=>x<0?M+(-x):String(x);
+const p=x=>x<0?'('+M+(-x)+')':String(x);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* tabs */
+const ids=['hills','patterns','heroes','two-negatives'];
+function route(){const h=location.hash.slice(1);const id=ids.includes(h)?h:'hills';
+  ids.forEach(i=>document.getElementById(i).classList.toggle('on',i==id));
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+id));}
+addEventListener('hashchange',route);route();
+
+/* hills and holes */
+const HA=$('#ha'),HB=$('#hb'),HO=$('#hop');
+let steps=[],si=0,cur={};
+const cl=v=>Math.max(-9,Math.min(9,Math.round(+v||0)));
+const word=(k,t)=>k+' '+(t=='h'?(k==1?'hill':'hills'):(k==1?'hole':'holes'));
+function build(){
+  const a=cl(HA.value),b=cl(HB.value),op=HO.value;HA.value=a;HB.value=b;
+  let H=[],O=[];steps=[];
+  const N=()=>{H=H.map(()=>'n');O=O.map(()=>'n')};
+  const snap=t=>steps.push({H:H.slice(),O:O.slice(),t});
+  H=Array(Math.max(a,0)).fill('new');O=Array(Math.max(-a,0)).fill('new');
+  snap(a==0?'Start at 0: flat ground.':`Start with ${f(a)}: ${a>0?word(a,'h'):word(-a,'o')}.`);N();
+  if(op=='+'){
+    if(b>0){H.push(...Array(b).fill('new'));snap(`Adding ${f(b)} means building ${word(b,'h')}.`)}
+    else if(b<0){O.push(...Array(-b).fill('new'));snap(`Adding ${f(b)} means digging ${word(-b,'o')}.`+(a<0?' Holes plus more holes make a deeper hole — nothing turns positive.':''))}
+    else snap('Adding 0 changes nothing.');
+    N();
+  }else{
+    if(b==0)snap('Taking away 0 changes nothing.');
+    else{
+      const t=b>0?'h':'o',k=Math.abs(b),have=(t=='h'?H:O).length;
+      if(have<k){const s=k-have;H.unshift(...Array(s).fill('new'));O.unshift(...Array(s).fill('new'));
+        snap(`We need to take away ${word(k,t)} but there ${have==0?'are none':have==1?'is only 1':'are only '+have}. Add ${s} hill-and-hole ${s==1?'pair':'pairs'}. Each pair is worth 0, so the value doesn't change.`);N();}
+      const arr=t=='h'?H:O;for(let i=arr.length-k;i<arr.length;i++)arr[i]='ghost';
+      snap(`Take away ${word(k,t)}.`+(t=='o'?' Taking away holes leaves hills behind — that is why subtracting a negative makes the answer bigger.':''));
+      H=H.filter(x=>x!='ghost');O=O.filter(x=>x!='ghost');
+    }
+  }
+  const pn=Math.min(H.length,O.length);
+  if(pn){for(let i=0;i<pn;i++){H[i]='pair';O[i]='pair'}snap(`Each hill fills a hole. ${pn} ${pn==1?'pair cancels':'pairs cancel'} out to zero.`);H=H.slice(pn);O=O.slice(pn);N();}
+  const r=op=='+'?a+b:a-b;
+  snap(`What's left: ${r==0?'flat ground':r>0?word(r,'h'):word(-r,'o')}. So ${f(a)} ${op=='+'?'+':M} ${p(b)} = ${f(r)}.`);
+  cur={a,b,op,r};si=0;draw();
+}
+function draw(){
+  const s=steps[si],n=Math.max(s.H.length,s.O.length,1),st=$('#stage');
+  st.style.gridTemplateColumns=`repeat(${n},minmax(0,30px))`;
+  st.innerHTML=s.H.map((t,i)=>`<i class="u h ${t}" style="grid-area:1/${i+1}"></i>`).join('')+s.O.map((t,i)=>`<i class="u o ${t}" style="grid-area:2/${i+1}"></i>`).join('');
+  $('#say').textContent=s.t;
+  const hv=s.H.filter(x=>x!='ghost').length,ov=s.O.filter(x=>x!='ghost').length;
+  $('#val').textContent=`Step ${si+1} of ${steps.length} · ${hv} ${hv==1?'hill':'hills'}, ${ov} ${ov==1?'hole':'holes'} · value ${f(hv-ov)}`;
+  const last=si==steps.length-1;
+  $('#eq').innerHTML=`${f(cur.a)} ${cur.op=='+'?'+':M} ${p(cur.b)} = ${last?`<span class="${cur.r<0?'neg':'pos'}">${f(cur.r)}</span>`:'?'}`;
+  $('#hstep').disabled=last;$('#hback').disabled=si==0;
+}
+$('#hstep').onclick=()=>{if(si<steps.length-1){si++;draw()}};
+$('#hback').onclick=()=>{if(si>0){si--;draw()}};
+$('#hall').onclick=()=>{si=steps.length-1;draw()};
+[HA,HB,HO].forEach(e=>e.addEventListener('change',build));
+const presets=[[-3,'+',-5],[-1,'+',-2],[-4,'+',6],[3,'-',5],[3,'-',-2],[-2,'-',-5],[-6,'-',-2]];
+$('#presets').innerHTML=presets.map(([a,o,b],i)=>`<button data-i="${i}">${f(a)} ${o=='+'?'+':M} ${p(b)}</button>`).join('');
+$('#presets').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const[a,o,b]=presets[i];HA.value=a;HO.value=o;HB.value=b;build()};
+build();
+
+/* patterns */
+let pop='×',ppat='A',rev=0;
+const seq=[3,2,1,0,-1,-2,-3];
+function prow(k,n){
+  if(pop=='×')return ppat=='A'?{q:`${f(k)} × ${n}`,v:k*n}:{q:`${M}${n} × ${p(k)}`,v:-n*k};
+  return ppat=='A'?{q:`${f(k*n)} ÷ ${n}`,v:k}:{q:`${f(k*n)} ÷ (${M}${n})`,v:-k};
+}
+let prs=[];
+function pbuild(){
+  const n=+$('#pn').value;rev=0;prs=seq.map(k=>prow(k,n));
+  $('#ptab').innerHTML='<div class="hd">Question</div><div class="hd">Guess</div><div class="hd">Answer</div><div class="hd">Change</div><div class="hd">On a number line</div>'+
+    prs.map((r,i)=>`<div class="q">${r.q}</div><input id="pg${i}" inputmode="numeric" aria-label="Guess for ${r.q}"><div class="ans" id="pa${i}">?</div><div class="chg" id="pc${i}"></div><div class="bar"><i id="pb${i}"></i></div>`).join('');
+  $('#psum').textContent='';
+  const nn=n;
+  $('#phint').textContent=pop=='×'
+    ?(ppat=='A'?`The first number goes down by 1 each time. What happens to the answer?`:`Now the ${M}${nn} stays put and the second number goes down. Keep the pattern going past zero.`)
+    :(ppat=='A'?`Dividing by ${nn}. The number being divided goes down by ${nn} each time.`:`Dividing by ${M}${nn}. Check with multiplication: ${M}${nn} × ${p(-3)} = ${3*nn}, so ${3*nn} ÷ (${M}${nn}) = ${M}3.`);
+}
+function preveal(){
+  if(rev>=prs.length)return;
+  const i=rev,r=prs[i],g=$('#pg'+i),max=Math.max(...prs.map(x=>Math.abs(x.v)))||1;
+  $('#pa'+i).innerHTML=`<span class="${r.v<0?'neg':r.v>0?'pos':''}">${f(r.v)}</span>`;
+  if(i>0){const d=r.v-prs[i-1].v;$('#pc'+i).textContent=d>0?'+'+d:f(d)}
+  const w=Math.abs(r.v)/max*50,b=$('#pb'+i);b.style.width=w+'%';b.style.left=(r.v<0?50-w:50)+'%';b.style.background=r.v<0?'var(--neg)':'var(--pos)';
+  if(g.value.trim()!==''){const ok=+g.value.replace(/[−–]/g,'-')===r.v;g.classList.add(ok?'ok':'no');g.setAttribute('aria-label',ok?'Correct':'Not quite')}
+  rev++;
+  if(rev==prs.length){const n=+$('#pn').value;
+    $('#psum').innerHTML=pop=='×'
+      ?(ppat=='A'?`The answers go down by ${n} each time, so they keep going below zero. <b>Negative × positive = negative.</b>`:`The answers go <i>up</i> by ${n} each time, so past zero they become positive. <b>Negative × positive = negative</b> and <b>negative × negative = positive.</b>`)
+      :(ppat=='A'?`The answers go down by 1 each time. <b>Negative ÷ positive = negative.</b>`:`The answers go <i>up</i> by 1 each time. <b>Positive ÷ negative = negative</b> and <b>negative ÷ negative = positive.</b>`);}
+}
+function seg(id,fn){$(id).onclick=e=>{const v=e.target.dataset.v;if(!v)return;$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b==e.target));fn(v)}}
+seg('#pop',v=>{pop=v;pbuild()});seg('#ppat',v=>{ppat=v;pbuild()});
+$('#pn').onchange=pbuild;$('#pnext').onclick=preveal;$('#pall').onclick=()=>{while(rev<prs.length)preveal()};$('#preset').onclick=pbuild;
+pbuild();
+
+/* heroes and villains */
+const heroes=['Captain Comet','Nova Swift','Ranger Rook','Kit Ember'],villains=['Baron Grim','Doctor Shade','The Rust Queen','Count Vex'];
+const good=['wins a gold medal','finds a treasure map','gets a brand new superpower','escapes from a locked tower','is given a key to the city'],
+      bad=['falls into a swamp','loses the treasure map','gets trapped in a cage','is struck by lightning','is thrown in prison'];
+let hs={},hsc=0,htot=0,hdone=false;
+const sg=x=>x>0?'+':M;
+function hstory(){const c=pick([1,-1]),e=pick([1,-1]);hs={c,e,done:false};
+  $('#hwho').textContent=c>0?'Hero (+)':'Villain (−)';
+  $('#htale').textContent=`${pick(c>0?heroes:villains)} ${pick(e>0?good:bad)}.`;$('#hfb').textContent='';}
+function fill(e,c){const el=document.getElementById(`c${e}${c}`),v=e*c;
+  el.innerHTML=`<b class="${v>0?'pos':'neg'}">${sg(v)}</b>${v>0?'good news':'bad news'}`;}
+function hans(g){if(hs.done)return;hs.done=true;htot++;const v=hs.c*hs.e,ok=g==v;if(ok)hsc++;
+  document.querySelectorAll('.grid4 .c').forEach(x=>x.classList.remove('lit'));
+  if(ok)fill(hs.e,hs.c);document.getElementById(`c${hs.e}${hs.c}`).classList.add('lit');
+  $('#hfb').innerHTML=`${ok?'<b>Yes.</b> ':'<b>Not quite.</b> '}A ${hs.e>0?'good':'bad'} thing (${sg(hs.e)}) happens to a ${hs.c>0?'hero':'villain'} (${sg(hs.c)}): (${sg(hs.e)}) × (${sg(hs.c)}) = <b>${sg(v)}</b>, ${v>0?'good':'bad'} news.`+(hs.e<0&&hs.c<0?' Two negatives make a positive here because one acts on the other.':'');
+  $('#hscore').textContent=`Score: ${hsc} out of ${htot}`;}
+$('#hgood').onclick=()=>hans(1);$('#hbad').onclick=()=>hans(-1);$('#hnew').onclick=hstory;
+$('#hreveal').onclick=()=>{[[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([e,c])=>fill(e,c))};
+hstory();
+
+/* two negatives */
+const cases=[
+ ['−3 + (−5) = −8','n','Stays negative','Adding a hole to a hole. Nothing acts on anything — you just pile up holes and get a deeper one. Signs touching: + (−5) is − 5, so −3 − 5 = −8.'],
+ ['−3 − (−5) = 2','p','Becomes positive','The minus sign acts on the −5: you take away 5 holes. Taking away holes leaves hills behind. Signs touching: − (−5) is + 5.'],
+ ['−3 × (−5) = 15','p','Becomes positive','Multiplying: one negative acts on the other. Keep the pattern −3 × 1, −3 × 0, −3 × (−1)… going up by 3.'],
+ ['−15 ÷ (−5) = 3','p','Becomes positive','Dividing undoes multiplying: −5 × 3 = −15, so −15 ÷ (−5) = 3.']];
+$('#cases').innerHTML=cases.map(c=>`<div class="card case"><div class="e">${c[0]}</div><span class="tag ${c[1]}">${c[2]}</span><p>${c[3]}</p></div>`).join('');
+
+let qm='mix',q={},qs=0,qt=0,qdone=false;
+function qmake(){
+  const types=qm=='as'?['addneg','addneg','addmix','subneg','subneg','subpos']:qm=='md'?['mul','mul','div']:['addneg','addneg','subneg','subneg','addmix','subpos','mul','mul','div'];
+  const t=pick(types),r=()=>rnd(1,9),sn=()=>pick([1,-1]);let a,b,op,v,why;
+  if(t=='addneg'){a=-r();b=-r();op='+';v=a+b;why=`Holes plus holes make a deeper hole, so it stays negative. Signs touching: + (−${-b}) is − ${-b}, so ${f(a)} − ${-b} = ${f(v)}.`}
+  else if(t=='addmix'){a=r()*sn();b=a>0?-r():r();op='+';v=a+b;const h=Math.max(a,0)+Math.max(b,0),o=-Math.min(a,0)-Math.min(b,0),pr=Math.min(h,o);
+    why=`${word(h,'h')} and ${word(o,'o')}: ${pr} ${pr==1?'pair cancels':'pairs cancel'}, leaving ${f(v)}.`}
+  else if(t=='subneg'){a=r()*sn();b=-r();op='-';v=a-b;why=`Taking away ${word(-b,'o')} leaves hills behind. Signs touching: − (−${-b}) is + ${-b}, so ${f(a)} + ${-b} = ${f(v)}.`}
+  else if(t=='subpos'){a=rnd(-5,5);b=r();op='-';v=a-b;why=`Taking away ${word(b,'h')}${a<b?' — there aren\'t enough, so add zero pairs first and you end up in a hole':''}. ${f(a)} − ${b} = ${f(v)}.`}
+  else{const x=r()*sn(),y=r()*sn(),neg=(x<0)+(y<0);
+    if(t=='mul'){a=x;b=y;op='×';v=x*y}else{a=x*y;b=y;op='÷';v=x}
+    const nn=(a<0)+(b<0);
+    why=`${nn==2?'Two negatives multiplied or divided: positive.':nn==1?'One negative: negative.':'No negatives: positive.'} ${Math.abs(a)} ${op} ${Math.abs(b)} = ${Math.abs(v)}, so the answer is ${f(v)}.`}
+  q={a,b,op,v,why};qdone=false;
+  $('#qq').textContent=`${f(a)} ${op=='-'?M:op} ${p(b)}`;$('#qa').value='';$('#qfb').textContent='';
+}
+$('#qf').addEventListener('submit',e=>{e.preventDefault();
+  if(qdone){qmake();$('#qa').focus();return}
+  const s=$('#qa').value.trim().replace(/[−–]/g,'-');if(s==='')return;
+  qdone=true;qt++;const ok=+s===q.v;if(ok)qs++;
+  $('#qfb').innerHTML=`<b class="${ok?'pos':'neg'}">${ok?'Correct!':'Not quite — it\'s '+f(q.v)+'.'}</b> ${q.why} <br><span style="color:var(--mut)">Press Check again for the next one.</span>`;
+  $('#qsc').textContent=`Score: ${qs} out of ${qt}`;});
+$('#qskip').onclick=qmake;
+seg('#qmode',v=>{qm=v;qmake()});
+qmake();
+}
+</script>
+<script src="../registry.js?v=4"></script><script src="../site.js?v=4"></script>
+</body>
+</html>
